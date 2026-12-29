@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Quiz.Analyzers/Quiz.Analyzers.csproj" />
+    <Project Path="src/Quiz.Analyzers.CodeFixes/Quiz.Analyzers.CodeFixes.csproj" />
+    <Project Path="src/Quiz.Server/Quiz.Server.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Quiz.Analyzers.Tests/Quiz.Analyzers.Tests.csproj" />
+    <Project Path="tests/Quiz.Server.IntegrationTests/Quiz.Server.IntegrationTests.csproj" />
+    <Project Path="tests/Quiz.Server.UnitTests/Quiz.Server.UnitTests.csproj" />
+  </Folder>
+</Solution>

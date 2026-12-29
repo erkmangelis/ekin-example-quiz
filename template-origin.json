@@ -1,0 +1,16 @@
+{
+  "specVersion": 1,
+  "template": "Ekin.Templates.Session",
+  "package": "Ekin.Templates",
+  "version": "1.5.0",
+  "name": "Quiz",
+  "options": {
+    "transport": "websocket",
+    "codec": "json",
+    "auth": "none",
+    "db": "postgres",
+    "presence": "none",
+    "aspire": false,
+    "agents": "claude"
+  }
+}

@@ -4,10 +4,19 @@ Guidance for AI coding agents working in this repository. Humans: see README.md.
 
 ## Project
 
-Quiz is a real-time session server on .NET 10, generated from the `ek-session` template.
-Clients (browsers, game engines, apps) hold a WebSocket open to `/ws`, start a session with a
-`hello`, join rooms, and send inputs and chat. Each room runs a loop that ticks a fixed number of
-times a second and sends the room's state to its members. The protocol is in `docs/protocol.md`.
+Quiz is a real-time session server on .NET 10, generated from the `ek-session` template (Ekin
+1.5.0) with `--db postgres`, `--auth none`, WebSocket and JSON. Clients hold a WebSocket open to
+`/ws`, start a session with a `hello`, join rooms and send inputs. Each room runs a loop that ticks
+a fixed number of times a second and sends the room's state to its members. The protocol is in
+`docs/protocol.md`.
+
+It is an example app: a live quiz (`docs/needs.md` says what it must do). A host keeps a library
+of quizzes (HTTP API in `Library/`), starts a game, and players join it from their phones by its
+PIN: every game is a room named by its PIN, run by `Game/QuizGame.cs`. `docs/quiz.md` describes the
+game and the API. The web app in `web/` (React, Vite, TypeScript) builds into the server's
+`wwwroot` folder (ignored by git). `src/Quiz.Server/Demo/` is demo-only machinery (a library per
+visitor, deleted after two hours) that a real deployment leaves off with `Demo:Enabled=false`;
+keep it out of the quiz code.
 
 ## Commands
 
@@ -41,11 +50,23 @@ task instead of improvising:
 
 - One project, `src/Quiz.Server/`: `Protocol/` (the messages and their codec), `Transport/`
   (the WebSocket endpoint and connection), `Sessions/` (handshake, resume, dispatch), `Rooms/`
-  (room actors and games), `Infrastructure/` (settings, metrics, health, shutdown).
+  (room actors), `Game/` (the quiz room and the directory of games), `Library/` (the HTTP API),
+  `Infrastructure/` (settings, metrics, health, the web app, shutdown).
 - A room is an actor: only its own loop touches its members and game state, so room code takes no
   locks. Talk to a room only by posting a `RoomWork` to it; never call into a room from outside.
-- What happens in a room is an `IRoomGame` (`Rooms/Dots/DotsGame.cs` is the sample). Keep the
-  game free of I/O and the clock: it gets the elapsed time from the room, so tests can drive it.
+- What happens in a room is an `IRoomGame`; here it is `Game/QuizGame.cs`. Keep the game free of
+  I/O and the clock: it gets the elapsed time from the room, so tests can drive it. Its time is
+  the sum of those elapsed times: answers are timed by the server, never by the phone.
+- A room exists only for a PIN in `GameDirectory`, which is also the `IRoomGate`: never let a
+  client open a room by name. Games are started only through `POST /v1/games`.
+- The state is the same bytes for everyone in the room. It must never hold the right answer or
+  anyone's choice while a question is open, nor any key. `QuizGameTests` checks this.
+- A refused input says why: return false from `Input` and leave a `GameRefusal` with a code from
+  `QuizErrors`; never a bare `bad-input` for something a player can fix.
+- HTTP endpoints live under `/v1` in `Library/`, return `TypedResults` and ProblemDetails, and
+  validate request contracts (public records) with DataAnnotations or `IValidatableObject`.
+  Everything that touches a library goes through the `X-Library-Key` filter; another library's
+  quiz or result answers 404, like a missing one (`LibraryTests` proves it).
 - Nothing on a connection's receive loop may wait on another client or room. Sends go into the
   connection's bounded queue with `TrySend`; a client whose queue is full is closed, never waited for.
 - Messages are records in `Protocol/` with a `type` discriminator in `ProtocolJson`. Only add
@@ -56,8 +77,8 @@ task instead of improvising:
 - Settings are typed options classes with `ValidateOnStart`. No secrets in appsettings files.
 - Use the injected `TimeProvider`, not `DateTime.Now`, so tests can control time (analyzer EK0001).
   Never block on a task (EK0002) or write `async void` (EK0003); see `docs/analyzers.md`.
-- Log with `[LoggerMessage]` source-generated methods. Never log resume tokens, chat text or whole
-  messages. Count things in `ServerMetrics` instead of logging each message.
+- Log with `[LoggerMessage]` source-generated methods. Never log resume tokens, library keys, host
+  keys, rejoin keys, chat text or whole messages. Count things in `ServerMetrics` instead of logging each message.
 - The project's own namespaces are imported in `GlobalUsings.cs`, not in each file.
 - Naming: PascalCase types and members, `I`-prefixed interfaces, camelCase locals and parameters,
   `_camelCase` private fields. No Async suffix rule.

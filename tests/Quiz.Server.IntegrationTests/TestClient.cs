@@ -19,6 +19,9 @@ public sealed class TestClient(WebSocket socket, bool binary = false, string? ac
     /// <summary>True for a MessagePack client (the ek-msgpack subprotocol).</summary>
     public bool Binary => binary;
 
+    /// <summary>The session id from the welcome, when a test keeps it.</summary>
+    public string? SessionId { get; set; }
+
     /// <summary>The token this client puts in hello; null without sign-in.</summary>
     public string? AccessToken => accessToken;
 

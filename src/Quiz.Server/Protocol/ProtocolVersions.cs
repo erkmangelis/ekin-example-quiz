@@ -26,6 +26,8 @@ internal static class ErrorCodes
     public const string InvalidText = "invalid-text";
     public const string InvalidName = "invalid-name";
     public const string BadInput = "bad-input";
+    public const string NoSuchRoom = "no-such-room";
+    public const string ChatOff = "chat-off";
 }
 
 /// <summary>

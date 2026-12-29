@@ -2,8 +2,9 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServerDefaults();
 builder.AddObservability();
-builder.AddPresence();
 builder.AddDatabase();
+builder.AddLibrary();
+builder.AddDemo();
 
 var app = builder.Build();
 await app.MigrateDatabaseAsync();
@@ -11,6 +12,7 @@ await app.MigrateDatabaseAsync();
 app.UseServerDefaults();
 app.MapHealthEndpoints();
 app.MapSessionEndpoint("/ws");
-app.MapPresence("/presence");
+app.MapLibrary();
+app.MapWebAppFallback();
 
 await app.RunAsync();

@@ -172,7 +172,8 @@ internal sealed partial class Room : IDisposable
             case RoomWork.GameInput input when _members.TryGetValue(input.Session.Id, out var entry):
                 if (!_game.Input(entry.Member, input.Data))
                 {
-                    input.Session.Reply(new ErrorMessage(ErrorCodes.BadInput, "That input is not valid in this room.", input.ReplyTo));
+                    var refusal = _game.TakeRefusal();
+                    input.Session.Reply(new ErrorMessage(refusal?.Code ?? ErrorCodes.BadInput, refusal?.Message ?? "That input is not valid in this room.", input.ReplyTo));
                 }
 
                 break;

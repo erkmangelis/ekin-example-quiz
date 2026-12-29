@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace Quiz.Server.Data;
 
@@ -13,6 +14,10 @@ internal sealed class ServerDbContext(DbContextOptions<ServerDbContext> options)
     public DbSet<ChatRecord> ChatMessages => Set<ChatRecord>();
 
     public DbSet<ResultRecord> RoundResults => Set<ResultRecord>();
+
+    public DbSet<LibraryRecord> Libraries => Set<LibraryRecord>();
+
+    public DbSet<QuizRecord> Quizzes => Set<QuizRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -34,6 +39,29 @@ internal sealed class ServerDbContext(DbContextOptions<ServerDbContext> options)
             result.Property(r => r.Room).HasMaxLength(32);
             result.Property(r => r.Result).HasColumnType("jsonb");
             result.HasIndex(r => new { r.Room, r.EndedAt });
+        });
+        modelBuilder.Entity<LibraryRecord>(library =>
+        {
+            library.ToTable("libraries");
+            library.Property(l => l.KeyHash).HasMaxLength(32);
+            library.HasIndex(l => l.KeyHash).IsUnique();
+            library.HasIndex(l => l.ExpiresAt);
+        });
+        modelBuilder.Entity<QuizRecord>(quiz =>
+        {
+            quiz.ToTable("quizzes");
+            quiz.Property(q => q.Title).HasMaxLength(100);
+            quiz.Property(q => q.Questions)
+                .HasColumnType("jsonb")
+                .HasConversion(
+                    questions => JsonSerializer.Serialize(questions, QuizJson.Default.QuestionContentArray),
+                    json => JsonSerializer.Deserialize(json, QuizJson.Default.QuestionContentArray) ?? Array.Empty<QuestionContent>(),
+                    new ValueComparer<QuestionContent[]>(
+                        (a, b) => JsonSerializer.Serialize(a, QuizJson.Default.QuestionContentArray) == JsonSerializer.Serialize(b, QuizJson.Default.QuestionContentArray),
+                        questions => JsonSerializer.Serialize(questions, QuizJson.Default.QuestionContentArray).GetHashCode(StringComparison.Ordinal),
+                        questions => questions.ToArray()));
+            quiz.HasOne<LibraryRecord>().WithMany().HasForeignKey(q => q.LibraryId).OnDelete(DeleteBehavior.Cascade);
+            quiz.HasIndex(q => new { q.LibraryId, q.UpdatedAt });
         });
     }
 }
@@ -66,4 +94,35 @@ internal sealed class ResultRecord
     public required JsonDocument Result { get; set; }
 
     public DateTimeOffset EndedAt { get; set; }
+}
+
+/// <summary>
+/// A host's library of quizzes. Hosts have no accounts here: the library belongs to whoever holds
+/// its key, and only the key's SHA-256 is stored. <c>ExpiresAt</c> is set only for demo visits.
+/// </summary>
+internal sealed class LibraryRecord
+{
+    public Guid Id { get; set; }
+
+    public required byte[] KeyHash { get; set; }
+
+    public DateTimeOffset CreatedAt { get; set; }
+
+    public DateTimeOffset? ExpiresAt { get; set; }
+}
+
+/// <summary>A quiz in a library. The questions are one JSON document: they are always read and written together.</summary>
+internal sealed class QuizRecord
+{
+    public Guid Id { get; set; }
+
+    public Guid LibraryId { get; set; }
+
+    public required string Title { get; set; }
+
+    public required QuestionContent[] Questions { get; set; }
+
+    public DateTimeOffset CreatedAt { get; set; }
+
+    public DateTimeOffset UpdatedAt { get; set; }
 }

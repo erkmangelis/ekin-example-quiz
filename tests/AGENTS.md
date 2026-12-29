@@ -7,7 +7,10 @@ Rules for the test projects. The root `AGENTS.md` still applies.
 - `tests/Quiz.Server.UnitTests`: logic without a network: games, the codec, the rate limit,
   the replay buffer, settings checks. Fast.
 - `tests/Quiz.Server.IntegrationTests`: the real server through `ServerFactory` (one running
-  server per test run) and WebSocket clients (`TestClient`), as a real client would connect.
+  server per test run), HTTP (`LibraryApi`) and WebSocket clients (`TestClient`), as a real client
+  would connect. Rooms with all-digit names are quiz games started through `POST /v1/games`; any
+  other name gets the template's dots game (`Platform/`), so the template's own session tests keep
+  running beside the quiz's. The test server turns chat on and the countdown off.
 - `tests/Quiz.Analyzers.Tests`: the project's own analyzers (EK0001 and on), each with code that
   must and must not trigger it. See `docs/analyzers.md`.
 

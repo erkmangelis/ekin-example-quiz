@@ -2,10 +2,10 @@ namespace Quiz.Server.Infrastructure;
 
 internal static class SecurityHeaders
 {
-    // Health answers and errors need nothing; the Development test page needs its own scripts,
-    // styles and a WebSocket back to this server.
+    // Health answers and errors need nothing; the web app needs its own scripts, styles, images
+    // and a WebSocket back to this server.
     private const string StrictPolicy = "default-src 'none'; frame-ancestors 'none'";
-    private const string PagePolicy = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'";
+    private const string PagePolicy = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; frame-ancestors 'none'";
 
     /// <summary>Adds response headers that stop browsers from sniffing, framing or leaking the server's answers.</summary>
     public static IApplicationBuilder UseSecurityHeaders(this IApplicationBuilder app) =>

@@ -57,7 +57,7 @@ internal static class ServerDefaults
         services.AddSingleton<SessionHost>();
         services.AddSingleton<MessageDispatcher>();
         services.AddSingleton<RoomRegistry>();
-        services.AddSingleton<IRoomGameFactory, DotsGameFactory>();
+        services.TryAddSingleton<IRoomGate, AnyRoomGate>();
         services.AddSingleton<DrainState>();
         services.AddHostedService<SessionReaper>();
         services.AddHostedService<GracefulShutdown>();
@@ -70,13 +70,8 @@ internal static class ServerDefaults
     {
         app.UseForwardedHeaders();
         app.UseSecurityHeaders();
-        if (app.Environment.IsDevelopment())
-        {
-            // The test page in wwwroot: open http://localhost:5090 and play against the server.
-            app.UseDefaultFiles();
-            app.UseStaticFiles();
-        }
-
+        // The web app in wwwroot (built from web/), in every environment.
+        app.UseWebApp();
         app.UseWebSockets();
         return app;
     }

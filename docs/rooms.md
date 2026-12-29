@@ -2,7 +2,9 @@
 
 A room is a group of sessions that see the same thing: players in a match, people on a whiteboard,
 a quiz round, a floor of a virtual office. Each room runs on its own, and what happens in it is an
-`IRoomGame`. The sample game, dots, moves a dot per member around a 100 by 100 field.
+`IRoomGame`. Here every room is a quiz game named by its PIN (`Game/QuizGame.cs`, described in
+[quiz.md](quiz.md)). The template's sample game, dots, now lives only in the integration tests
+(`tests/Quiz.Server.IntegrationTests/Platform/`), where the template's own session tests use it.
 
 ## How a room runs
 
@@ -33,7 +35,7 @@ Rooms are made on the first join and closed after `Rooms:IdleSeconds` (60) with 
 | `Tick(elapsed)` | Advances the state; returns state to send, or null when nothing changed. |
 | `Snapshot()` | The whole state, sent in `joined`. |
 
-Keep a game free of I/O, awaits, locks and the clock, as `DotsGame` is: it gets the elapsed time as
+Keep a game free of I/O, awaits, locks and the clock, as `QuizGame` is: it gets the elapsed time as
 an argument, so a unit test can play a whole match in a few lines. The step by step recipe is
 `.ai/workflows/add-room-game.md`.
 
@@ -48,8 +50,10 @@ Some shapes this core fits:
 
 ## Picking a game per room
 
-`IRoomGameFactory.Create(room)` makes the game for a new room. The sample always makes a dots game;
-a server with several kinds of room can pick by name, for example `quiz-…` rooms get a quiz.
+`IRoomGameFactory.Create(room)` makes the game for a new room. Here `GameDirectory` makes a quiz
+game from the quiz the host started under that PIN. It is also the `IRoomGate`, which the
+dispatcher asks before any `join`: a name it does not know answers `no-such-room`, so a client can
+never open rooms of its own. A game that refuses an input can say why with `TakeRefusal`.
 
 ## Limits
 
@@ -57,8 +61,9 @@ Every number a client can grow has a limit in `appsettings.json`:
 
 | setting | default | stops |
 | --- | --- | --- |
-| `Rooms:Capacity` | 16 | rooms that grow without end |
+| `Rooms:Capacity` | 220 (template: 16) | rooms that grow without end; above `Quiz:MaxPlayers` (200) |
 | `Rooms:MaxRooms` | 1000 | one client making rooms until memory runs out |
 | `Rooms:InboxLength` | 4096 | a flood of work for one room (`busy`) |
 | `Rooms:MaxChatLength` | 500 | long chat lines |
+| `Rooms:AllowChat` | false (template: always on) | players writing on the host's projector |
 | `Server:MaxRoomsPerSession` | 4 | one session in every room |

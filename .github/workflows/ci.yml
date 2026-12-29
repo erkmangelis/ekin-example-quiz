@@ -44,6 +44,8 @@ jobs:
       - name: Start with docker compose
         run: |
           touch .env
+          # compose.yaml refuses to start without a database password.
+          echo "POSTGRES_PASSWORD=ci-only-password" >> .env
           # One machine opens every connection, so allow more than the production limit per address.
           echo "MAX_CONNECTIONS_PER_ADDRESS=1000" >> .env
           docker compose up -d --build

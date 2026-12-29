@@ -4,6 +4,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Example app: no version PRs (security updates still come). Bump packages by hand.
+    open-pull-requests-limit: 0
     # The project stays on .NET 10, the long-term support release. Packages whose major version
     # follows .NET (11.x needs .NET 11) are kept to 10.x patches; move them with the runtime, on
     # purpose, as docs/security-scanning.md describes. The analyzers must not need a newer compiler than
@@ -34,6 +36,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Example app: no version PRs (security updates still come). Bump packages by hand.
+    open-pull-requests-limit: 0
     # The .NET images move with the runtime too (see above).
     ignore:
       - dependency-name: "*dotnet/*"
@@ -42,7 +46,11 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Example app: no version PRs (security updates still come). Bump packages by hand.
+    open-pull-requests-limit: 0
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    # Example app: no version PRs (security updates still come). Bump packages by hand.
+    open-pull-requests-limit: 0

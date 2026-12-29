@@ -1,6 +1,10 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
+using Quiz.Server.IntegrationTests.Platform;
 using Testcontainers.PostgreSql;
 
 [assembly: AssemblyFixture(typeof(Quiz.Server.IntegrationTests.ServerFactory))]
@@ -72,6 +76,17 @@ public sealed class ServerFactory : WebApplicationFactory<Program>, IAsyncLifeti
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Database", _database.GetConnectionString());
+        // The template's session tests chat in their rooms; the quiz turns chat off.
+        builder.UseSetting("Rooms:AllowChat", "true");
+        builder.UseSetting("Database:ChatHistoryLength", "50");
+        // Quiz games skip the "get ready" pause, so tests do not wait.
+        builder.UseSetting("Quiz:CountdownSeconds", "0");
         builder.ConfigureLogging(logging => logging.ClearProviders().AddFakeLogging());
+        builder.ConfigureTestServices(services =>
+        {
+            services.AddSingleton<PlatformRooms>();
+            services.Replace(ServiceDescriptor.Singleton<IRoomGate>(provider => provider.GetRequiredService<PlatformRooms>()));
+            services.Replace(ServiceDescriptor.Singleton<IRoomGameFactory>(provider => provider.GetRequiredService<PlatformRooms>()));
+        });
     }
 }

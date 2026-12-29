@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace Quiz.Server.Rooms.Dots;
+namespace Quiz.Server.IntegrationTests.Platform;
 
 /// <summary>
 /// The example game: everyone in the room is a dot in a 100 by 100 field and steers it with

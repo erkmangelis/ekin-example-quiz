@@ -108,6 +108,9 @@ internal sealed class RoomOptions
     /// <summary>The longest chat message, in characters.</summary>
     [Range(1, 10_000)]
     public int MaxChatLength { get; set; } = 500;
+
+    /// <summary>Whether members may chat in rooms. A quiz has no chat: players would write on the host's projector.</summary>
+    public bool AllowChat { get; set; } = true;
 }
 
 /// <summary>Which proxies may set X-Forwarded-For and X-Forwarded-Proto, bound from the <c>ForwardedHeaders</c> section.</summary>

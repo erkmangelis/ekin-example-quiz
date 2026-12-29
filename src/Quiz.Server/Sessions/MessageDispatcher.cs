@@ -9,7 +9,7 @@ namespace Quiz.Server.Sessions;
 /// scoped service (a DbContext, say) makes a scope for that one message with
 /// <see cref="IServiceScopeFactory"/>; never resolve scoped services from the root provider.
 /// </summary>
-internal sealed class MessageDispatcher(RoomRegistry rooms, IOptions<ServerOptions> server, IOptions<RoomOptions> roomOptions)
+internal sealed class MessageDispatcher(RoomRegistry rooms, IRoomGate gate, IOptions<ServerOptions> server, IOptions<RoomOptions> roomOptions)
 {
     public void Handle(Session session, ClientMessage message)
     {
@@ -24,6 +24,9 @@ internal sealed class MessageDispatcher(RoomRegistry rooms, IOptions<ServerOptio
             case Join join when session.RoomCount >= server.Value.MaxRoomsPerSession && !session.Rooms.Contains(join.Room):
                 session.Reply(Error(ErrorCodes.TooManyRooms, $"A session can be in {server.Value.MaxRoomsPerSession} rooms at most.", join));
                 break;
+            case Join join when !gate.CanJoin(join.Room):
+                session.Reply(Error(ErrorCodes.NoSuchRoom, "There is no such room.", join));
+                break;
             case Join join:
                 Reply(session, rooms.PostOrStart(join.Room, new RoomWork.JoinRoom(session)), join);
                 break;
@@ -32,6 +35,9 @@ internal sealed class MessageDispatcher(RoomRegistry rooms, IOptions<ServerOptio
                 break;
             case Input input:
                 Reply(session, rooms.Post(input.Room, new RoomWork.GameInput(session, input.Data, input.Id)), input);
+                break;
+            case Chat chat when !roomOptions.Value.AllowChat:
+                session.Reply(Error(ErrorCodes.ChatOff, "Chat is off on this server.", chat));
                 break;
             case Chat chat when !IsValidText(chat.Text):
                 session.Reply(Error(ErrorCodes.InvalidText, $"Chat is 1 to {roomOptions.Value.MaxChatLength} characters of text, with no control characters.", chat));

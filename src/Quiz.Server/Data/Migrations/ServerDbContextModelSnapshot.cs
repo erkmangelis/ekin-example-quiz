@@ -4,8 +4,8 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
-using Quiz.Server.Data;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
+using Quiz.Server.Data;
 
 #nullable disable
 
@@ -67,6 +67,64 @@ namespace Quiz.Server.Data.Migrations
                     b.ToTable("chat_messages", (string)null);
                 });
 
+            modelBuilder.Entity("Quiz.Server.Data.LibraryRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<byte[]>("KeyHash")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("bytea");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpiresAt");
+
+                    b.HasIndex("KeyHash")
+                        .IsUnique();
+
+                    b.ToTable("libraries", (string)null);
+                });
+
+            modelBuilder.Entity("Quiz.Server.Data.QuizRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("LibraryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Questions")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LibraryId", "UpdatedAt");
+
+                    b.ToTable("quizzes", (string)null);
+                });
+
             modelBuilder.Entity("Quiz.Server.Data.ResultRecord", b =>
                 {
                     b.Property<long>("Id")
@@ -92,6 +150,15 @@ namespace Quiz.Server.Data.Migrations
                     b.HasIndex("Room", "EndedAt");
 
                     b.ToTable("round_results", (string)null);
+                });
+
+            modelBuilder.Entity("Quiz.Server.Data.QuizRecord", b =>
+                {
+                    b.HasOne("Quiz.Server.Data.LibraryRecord", null)
+                        .WithMany()
+                        .HasForeignKey("LibraryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

@@ -1,8 +1,8 @@
 # Clients
 
 Any client that speaks the protocol in [docs/protocol.md](protocol.md) can play: open the
-connection, send `hello`, keep the resume token, reconnect with it after a drop. The Development
-test page (`src/Quiz.Server/wwwroot/client.js`) does all of it in a browser. Below are the same
+connection, send `hello`, keep the resume token, reconnect with it after a drop. The web app's
+client (`web/src/lib/session.ts`) does all of it in a browser. Below are the same
 steps for Godot and Unity. They are starting points to copy into your game, not libraries.
 
 Every client should:
@@ -82,7 +82,7 @@ func _receive(message: Dictionary) -> void:
 		"error":
 			push_warning(message["code"] + ": " + message["message"])
 
-# Steering the dots sample: send({"type": "input", "room": "lobby", "data": {"dx": 1, "dy": 0}})
+# Answering in a quiz game: send({"type": "input", "room": "123456", "data": {"action": "answer", "question": 0, "choice": 2}})
 ```
 
 ## Unity (C#, WebSocket)

@@ -18,12 +18,14 @@ The ones to look at before going live:
 | setting | why |
 | --- | --- |
 | `Server:AllowedOrigins` | The web sites whose pages may connect. Empty means no browser in Production. |
-| `Server:MaxConnectionsPerAddress` | Connections one IP may hold (20). Players behind one NAT share an IP. |
+| `Server:MaxConnectionsPerAddress` | Connections one IP may hold: 250 here (template: 20), because a class on school Wi-Fi shares one IP. |
 | `Server:MaxSessions` | Sessions the server holds at once (10,000). Size it to your memory and load test. |
-| `Rooms:TickRate` | Ticks a second (20). Lower costs less CPU and bandwidth. |
+| `Rooms:TickRate` | Ticks a second: 10 here (template: 20). Answers are timed to the tick. |
+| `Server:ResumeSeconds` | How long a dropped phone keeps its session: 120 here (template: 30). After that the rejoin key still finds its place. |
+| `Quiz:MaxPlayers`, `Quiz:GameHours` | Players a game takes (200) and how long its PIN lives (4 hours). |
+| `Demo:Enabled` | Demo mode: a library per visitor with sample quizzes, deleted after `Demo:VisitHours`. Off in a real deployment. |
 | `ForwardedHeaders:KnownNetworks` | Only behind a proxy: the proxy's network, so client IPs are real. |
 | `ConnectionStrings:Database` | PostgreSQL. compose sets it from `POSTGRES_PASSWORD`. |
-| `Database:ChatRetentionDays` | Chat older than this is deleted (30). Match it to what you tell your users. |
 | `Database:MigrateOnStartup` | Applies migrations at start (on). With several servers, migrate from your pipeline instead. |
 
 Settings are checked at start; a bad value stops the server with a message instead of running wrong.
@@ -46,7 +48,7 @@ On SIGTERM the server stops gently:
 
 Clients reconnect after the delay with their resume token. Sessions live in memory, so a restarted
 server does not have them: clients get a new session and join their rooms again.
-Chat lines and round results still queued for the database are written before the process exits.
+Results still queued for the database are written before the process exits.
 `stop_grace_period` (35 s) above `Server:ShutdownTimeoutSeconds` (30), as compose does.
 
 ## More than one server
@@ -54,7 +56,10 @@ Chat lines and round results still queued for the database are written before th
 One process holds its sessions and rooms in memory, so every member of a room must reach the same
 server. Running several servers needs sticky routing by room (each room lives on one server). Until
 then, scale up (more CPU) before scaling out: one modern core runs many rooms of a light game.
-`/presence` counts this server only. Generate with `--presence redis` to share it across servers.
+Here that matters more: a game lives in one server's memory, `POST /v1/games` must reach the server
+that will run it, and every phone must reach the same one. Sticky routing by PIN is not part of
+this example; run one server. The template's `/presence` endpoint was removed: it listed every room
+by name, and here a room's name is its PIN.
 
 ## Health and telemetry
 

@@ -13,3 +13,5 @@ tests/
 .env
 compose.yaml
 Dockerfile
+**/node_modules/
+src/Quiz.Server/wwwroot/

@@ -91,7 +91,9 @@ session's old connection with 4001.
 | `room-full` | The room has `Rooms:Capacity` members. |
 | `too-many-rooms` | The session is in `Server:MaxRoomsPerSession` rooms already. |
 | `not-in-room` | `leave`, `input` or `chat` for a room you are not in. |
-| `bad-input` | The game refused the `input` data. |
+| `bad-input` | The game refused the `input` data. A game can send its own code instead ([quiz.md](quiz.md)). |
+| `no-such-room` | No game was started under that name (PIN). |
+| `chat-off` | Chat is off on this server (`Rooms:AllowChat`). |
 | `invalid-text` | Empty chat, over `Rooms:MaxChatLength`, or with control characters. |
 | `busy` | The room's inbox is full. Send less, or try again shortly. |
 
@@ -122,6 +124,7 @@ engines, apps, servers) always pass; they are not a browser acting for someone e
 
 ## Clients
 
-The Development test page (`src/Quiz.Server/wwwroot/client.js`) is a complete small client:
-handshake, resume with back-off, rooms, chat and drawing state. [docs/clients.md](clients.md) has
+The web app's `web/src/lib/session.ts` is a complete small client: handshake, resume with
+back-off, joining the game's room and sending inputs. What the quiz room expects is in
+[quiz.md](quiz.md). [docs/clients.md](clients.md) has
 Godot and Unity clients that follow the same steps.

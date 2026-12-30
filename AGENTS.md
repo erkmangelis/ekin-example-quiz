@@ -5,7 +5,7 @@ Guidance for AI coding agents working in this repository. Humans: see README.md.
 ## Project
 
 Quiz is a real-time session server on .NET 10, generated from the `ek-session` template (Ekin
-1.5.0) with `--db postgres`, `--auth none`, WebSocket and JSON. Clients hold a WebSocket open to
+1.5.0, updated to 1.6.0 with `ek update`) with `--db postgres`, `--auth none`, WebSocket and JSON. Clients hold a WebSocket open to
 `/ws`, start a session with a `hello`, join rooms and send inputs. Each room runs a loop that ticks
 a fixed number of times a second and sends the room's state to its members. The protocol is in
 `docs/protocol.md`.
@@ -57,8 +57,9 @@ task instead of improvising:
 - What happens in a room is an `IRoomGame`; here it is `Game/QuizGame.cs`. Keep the game free of
   I/O and the clock: it gets the elapsed time from the room, so tests can drive it. Its time is
   the sum of those elapsed times: answers are timed by the server, never by the phone.
-- A room exists only for a PIN in `GameDirectory`, which is also the `IRoomGate`: never let a
-  client open a room by name. Games are started only through `POST /v1/games`.
+- A room exists only for a PIN in `GameDirectory`, which is also the `IRoomGate` (`CanOpen`): never
+  let a client open a room by name. Games are started only through `POST /v1/games`. A game refuses
+  a member in `IRoomGame.CanJoin`. Keep `Rooms:ListNames` off: a PIN lets anyone in. See `docs/rooms.md`.
 - The state is the same bytes for everyone in the room. It must never hold the right answer or
   anyone's choice while a question is open, nor any key. `QuizGameTests` checks this.
 - A refused input says why: return false from `Input` and leave a `GameRefusal` with a code from

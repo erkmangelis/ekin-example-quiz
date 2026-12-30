@@ -73,11 +73,11 @@ internal sealed class GameDirectory(IOptions<QuizOptions> options, TimeProvider 
         }
     }
 
-    public bool CanJoin(string room) => _games.ContainsKey(room);
+    public bool CanOpen(string room) => _games.ContainsKey(room);
 
     public IRoomGame Create(string room) =>
         _games.TryGetValue(room, out var setup)
-            ? new QuizGame(setup, options.Value)
+            ? new QuizGame(setup, options.Value, () => _games.ContainsKey(room))
             : new ClosedGame();
 
     /// <summary>Forgets games older than <c>Quiz:GameHours</c>. Their rooms close once empty.</summary>
@@ -108,9 +108,11 @@ internal sealed class GameDirectory(IOptions<QuizOptions> options, TimeProvider 
         }
     }
 
-    /// <summary>For a room whose game expired between the gate and the join: refuses everything.</summary>
+    /// <summary>For a room whose game expired between the gate and the join: lets nobody in, refuses everything.</summary>
     private sealed class ClosedGame : IRoomGame
     {
+        public bool CanJoin(RoomMember member) => false;
+
         public void Join(RoomMember member)
         {
         }

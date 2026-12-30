@@ -28,6 +28,10 @@ The ones to look at before going live:
 | `ConnectionStrings:Database` | PostgreSQL. compose sets it from `POSTGRES_PASSWORD`. |
 | `Database:MigrateOnStartup` | Applies migrations at start (on). With several servers, migrate from your pipeline instead. |
 
+A schema change is a migration: `dotnet tool restore` once (the repository pins `dotnet-ef` in
+`.config/dotnet-tools.json`), then
+`dotnet ef migrations add <Name> --project src/Quiz.Server --output-dir Data/Migrations`.
+
 Settings are checked at start; a bad value stops the server with a message instead of running wrong.
 
 ## TLS and proxies

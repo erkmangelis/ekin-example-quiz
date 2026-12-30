@@ -10,8 +10,10 @@ namespace Quiz.Server.Game;
 /// The room calls it from its own loop, one thing at a time, so it keeps plain fields. It has no
 /// clock of its own: its time is the sum of the elapsed times the room passes to <see cref="Tick"/>,
 /// so answers are timed by the server (to the tick) and a test can play a whole game in a few lines.
+/// <paramref name="listed"/> says whether the game is still in <see cref="GameDirectory"/>: once it
+/// expired or its library was deleted, nobody new gets into a room that is still running.
 /// </summary>
-internal sealed class QuizGame(GameSetup setup, QuizOptions options) : IRoomGame
+internal sealed class QuizGame(GameSetup setup, QuizOptions options, Func<bool>? listed = null) : IRoomGame
 {
     /// <summary>Points for a right answer given at once; one given at the last moment gets half.</summary>
     public const int MaxPoints = 1000;
@@ -41,6 +43,8 @@ internal sealed class QuizGame(GameSetup setup, QuizOptions options) : IRoomGame
     public IReadOnlyList<Player> Players => _players;
 
     private QuestionContent? Current => _index >= 0 && _index < setup.Quiz.Questions.Length ? setup.Quiz.Questions[_index] : null;
+
+    public bool CanJoin(RoomMember member) => listed?.Invoke() ?? true;
 
     public void Join(RoomMember member)
     {

@@ -89,12 +89,14 @@ session's old connection with 4001.
 | `rate-limited` | Over `Server:MessagesPerSecond`. Messages are dropped; sent at most once a second. |
 | `invalid-room` | A room name that breaks the rules above. |
 | `room-full` | The room has `Rooms:Capacity` members. |
-| `too-many-rooms` | The session is in `Server:MaxRoomsPerSession` rooms already. |
+| `too-many-rooms` | The session is in `Server:MaxRoomsPerSession` rooms already, or its address has opened `Rooms:MaxOpenedPerAddress` rooms that are still running. |
 | `not-in-room` | `leave`, `input` or `chat` for a room you are not in. |
 | `bad-input` | The game refused the `input` data. A game can send its own code instead ([quiz.md](quiz.md)). |
-| `no-such-room` | No game was started under that name (PIN). |
+| `no-such-room` | No game was started under that name (PIN), so the server does not open it (`IRoomGate`). |
+| `join-refused` | The room's game did not let you in (`IRoomGame.CanJoin`), for example a game that has ended. |
 | `chat-off` | Chat is off on this server (`Rooms:AllowChat`). |
 | `invalid-text` | Empty chat, over `Rooms:MaxChatLength`, or with control characters. |
+| `chat-off` | Chat is turned off on this server (`Rooms:AllowChat`). |
 | `busy` | The room's inbox is full. Send less, or try again shortly. |
 
 ## Close codes

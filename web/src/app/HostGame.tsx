@@ -16,7 +16,7 @@ export function HostGame({ pin }: { pin: string }) {
   const [problem, setProblem] = useState<string | null>(key ? null : 'This game was started in another tab. Start it again from your quizzes.');
   const onJoined = useCallback((socket: { input: (d: Record<string, unknown>) => number }) => { if (key) socket.input({ action: 'host', key }); }, [key]);
   const onError = useCallback((error: ServerError) => {
-    if (error.code === 'no-such-room' || error.code === 'wrong-host-key' || error.code === 'game-over') setProblem('This game is no longer open. Start it again from your quizzes.');
+    if (error.code === 'no-such-room' || error.code === 'join-refused' || error.code === 'wrong-host-key' || error.code === 'game-over') setProblem('This game is no longer open. Start it again from your quizzes.');
     else toast(error.message);
   }, [toast]);
   const { state, status, socket } = useGame(pin, 'Host', `quiz.session.host.${pin}`, onJoined, onError);

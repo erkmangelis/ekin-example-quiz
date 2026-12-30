@@ -17,11 +17,15 @@ template's dots sample is in `tests/Quiz.Server.IntegrationTests/Platform/DotsGa
    - `Tick` advances the state by the elapsed time it is given and returns the state to send, or
      null when nothing changed. Cap the elapsed time, as `QuizGame` does, so a pause does not jump.
    - `Snapshot` returns the whole state for someone who just joined.
+   - `CanJoin` (optional) refuses a member: players chosen beforehand, no late joiners. The room
+     answers `join-refused`.
    Keep it free of I/O, awaits, locks and the clock. Turn-based games can return null from `Tick`
    until something happens.
 3. **Choose it.** Make `IRoomGameFactory.Create` pick the game by room name. Here `GameDirectory`
-   is both the factory and the `IRoomGate` that refuses names nobody started; register a new kind
-   of room beside it in `Library/LibraryEndpoints.cs` (`AddLibrary`).
+   is both the factory and the `IRoomGate` whose `CanOpen` refuses names nobody started; register a
+   new kind of room beside it in `Library/LibraryEndpoints.cs` (`AddLibrary`). A game that must
+   refuse some members answers false from `IRoomGame.CanJoin`. Turn chat off with
+   `Rooms:AllowChat` if the game has none; see `docs/rooms.md`.
 4. **Tick rate.** `Rooms:TickRate` is for the whole server. A turn-based or collaborative game
    rarely needs more than 5 to 10 ticks a second; a fast action game 20 to 30.
 5. **Test it.** Unit tests call the game's methods directly with chosen elapsed times

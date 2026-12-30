@@ -45,6 +45,7 @@ function Game({ pin, savedName, onName, onLeave }: { pin: string; savedName: str
   const onError = useCallback((error: ServerError) => {
     switch (error.code) {
       case 'no-such-room':
+      case 'join-refused':
       case 'game-over':
         setFatal('There is no open game with that PIN. Check the number on the screen.');
         break;

@@ -12,9 +12,10 @@ beside it. The code is `src/Quiz.Server/Game/` and `src/Quiz.Server/Library/`.
 - **A game** is started from a quiz with `POST /v1/games`. The server copies the quiz into the
   `GameDirectory` under a fresh 6-digit PIN and answers with the PIN and a host key. The game lives
   in memory only, for `Quiz:GameHours` (4).
-- **A room** named by the PIN runs the game (`QuizGame`, an `IRoomGame`). `IRoomGate` refuses
-  `join` for any name the directory does not hold (`no-such-room`), so nobody can open rooms by
-  guessing, and nothing lists running games.
+- **A room** named by the PIN runs the game (`QuizGame`, an `IRoomGame`). `IRoomGate` refuses to
+  open a room for any name the directory does not hold (`no-such-room`), so nobody can open rooms
+  by guessing, and nothing lists running games. Once a game leaves the directory, its room (if
+  people are still in it) refuses anyone new (`join-refused`).
 
 ## Joining a room
 

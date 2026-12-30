@@ -1,0 +1,10 @@
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { useState } from 'react';
+import { navigate } from '../lib/router';
+import { Shape } from '../ui/Shapes';
+export function Home() {
+    const [pin, setPin] = useState('');
+    const valid = /^\d{6}$/.test(pin);
+    return (_jsx("div", { className: "stage", children: _jsx("div", { className: "home", children: _jsxs("div", { className: "home-inner", children: [_jsxs("div", { className: "stack center", style: { '--gap': '14px' }, children: [_jsx("div", { className: "shape-row", "aria-hidden": "true", children: [0, 1, 2, 3].map((i) => _jsx("span", { className: `a${i}`, children: _jsx(Shape, { index: i, size: 20 }) }, i)) }), _jsx("h1", { className: "home-title", children: "Quizroom" }), _jsx("p", { className: "muted", children: "Questions on the big screen, answers on everyone's phone." })] }), _jsxs("div", { className: "home-cards", children: [_jsxs("form", { className: "phone-card", onSubmit: (event) => { event.preventDefault(); if (valid)
+                                    navigate(`/play?pin=${pin}`); }, children: [_jsx("h2", { children: "Join a game" }), _jsx("p", { className: "muted small", children: "Type the PIN on the host's screen." }), _jsx("input", { className: "input pin-input", inputMode: "numeric", autoComplete: "off", maxLength: 6, placeholder: "PIN", "aria-label": "Game PIN", value: pin, onChange: (event) => setPin(event.target.value.replace(/\D/g, '')) }), _jsx("button", { type: "submit", className: "btn primary big", disabled: !valid, style: { background: 'var(--accent)', borderColor: 'var(--accent)', color: '#fff' }, children: "Join" })] }), _jsxs("div", { className: "phone-card", children: [_jsx("h2", { children: "Host a quiz" }), _jsx("p", { className: "muted small", children: "Write questions, put the game on a screen, and run it. No sign-up: your quizzes stay with this browser." }), _jsx("button", { type: "button", className: "btn big", onClick: () => navigate('/host'), children: "Open my quizzes" })] })] })] }) }) }));
+}

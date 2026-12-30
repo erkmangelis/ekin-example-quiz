@@ -1,6 +1,8 @@
 using System.Net.Http.Json;
 using System.Net.WebSockets;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Quiz.Server.IntegrationTests;
 
@@ -63,6 +65,30 @@ public sealed class GameTests(ServerFactory factory)
         var error = await client.ReceiveAsync("error");
         Assert.Equal("no-such-room", error.GetProperty("code").GetString());
         Assert.Equal(3, error.GetProperty("replyTo").GetInt32());
+    }
+
+    [Fact]
+    public async Task A_running_game_that_ended_takes_nobody_new()
+    {
+        var library = await LibraryApi.CreateAsync(factory);
+        var (pin, _, _) = await library.StartGameAsync(await library.CreateQuizAsync());
+        await using var ana = await PlayAsync(pin, "Ana", "ana-rejoin-key-0001");
+
+        // The room keeps running for Ana, but the game is gone from the directory (expired, or its library deleted).
+        Guid libraryId;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var hash = QuizGame.Hash(library.Key);
+            libraryId = await scope.ServiceProvider.GetRequiredService<ServerDbContext>().Libraries
+                .Where(l => l.KeyHash == hash).Select(l => l.Id).SingleAsync(TestContext.Current.CancellationToken);
+        }
+
+        factory.Services.GetRequiredService<GameDirectory>().RemoveLibraries([libraryId]);
+
+        await using var eve = await factory.ConnectAsync("Eve");
+        await eve.ReceiveAsync("welcome");
+        await eve.SendAsync(new { type = "join", room = pin, id = 4 });
+        Assert.Equal("join-refused", (await eve.ReceiveAsync("error")).GetProperty("code").GetString());
     }
 
     [Fact]

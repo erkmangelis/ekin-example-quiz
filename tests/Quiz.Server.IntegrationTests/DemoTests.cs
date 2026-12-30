@@ -34,7 +34,7 @@ public sealed class DemoTests(ServerFactory factory)
         Assert.True(await sweeper.SweepAsync(ct) >= 1);
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await visitor.Http.GetAsync(new Uri("/v1/quizzes", UriKind.Relative), ct)).StatusCode);
-        Assert.False(app.Services.GetRequiredService<GameDirectory>().CanJoin(pin));
+        Assert.False(app.Services.GetRequiredService<GameDirectory>().CanOpen(pin));
     }
 
     [Fact]

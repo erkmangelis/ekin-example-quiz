@@ -22,6 +22,10 @@ from server code and keep strangers out of it, telling one member why an input w
 HTTP side for setting things up, and serving the web page in production. Each was a few dozen
 lines, but every real `ek-session` app will write them again.
 
+Ekin 1.6.0 took up several of these findings; the app was then updated to it with `ek update`, the
+way a user would. What that was like is in [Updating to Ekin 1.6.0](#updating-to-ekin-160) below,
+and the findings it fixed are marked **(fixed in 1.6.0)**.
+
 ## The command and why
 
 ```bash
@@ -66,7 +70,7 @@ does not need.
 
 ## Missing: what had to be built by hand
 
-1. **Anyone can open a room, and a game cannot refuse a member.** **(new)** A room is made by the
+1. **Anyone can open a room, and a game cannot refuse a member.** **(new, fixed in 1.6.0)** A room is made by the
    first `join` to any valid name, up to `Rooms:MaxRooms` (1000), and `IRoomGame.Join` returns
    nothing. So one script could fill the server with empty rooms and block every real game, and a
    quiz could not keep people out of PINs nobody started. Added `IRoomGate` (asked by the
@@ -111,19 +115,19 @@ does not need.
    no index. Suggest a key column (owner or match id). Separately, a game lives in one server's
    memory and nothing routes a PIN to its server; `--presence redis` shares counts, not rooms. For
    a quiz, one server is honest; the docs say so.
-9. **CI's container job fails on a fresh project.** **(repeat, all four)** `compose.yaml` refuses to
+9. **CI's container job fails on a fresh project.** **(repeat, all four, fixed in 1.6.0)** `compose.yaml` refuses to
    start without `POSTGRES_PASSWORD`, and the generated `ci.yml` writes only
    `MAX_CONNECTIONS_PER_ADDRESS` to `.env`. Fixed before the first push.
-10. **No tool manifest for `dotnet ef`.** **(new)** `ServerDbContext` says to add a migration with
+10. **No tool manifest for `dotnet ef`.** **(new, fixed in 1.6.0)** `ServerDbContext` says to add a migration with
     `dotnet ef`, but `ek-session` has no `.config/dotnet-tools.json` (`ek-api` does). Added one.
 
 ## Excess: what came along and was not needed
 
-1. **`/presence` lists every room by name, to anyone.** **(new)** Here a room's name is its PIN, so
+1. **`/presence` lists every room by name, to anyone.** **(new, fixed in 1.6.0)** Here a room's name is its PIN, so
    the endpoint was a public list of every running game, a way into all of them. The code comment
    says to leave it out if room names are private; it is still mapped by default. Removed. Suggest
    counts only by default, names behind an option.
-2. **Chat is always on, with 30 days of history.** **(new)** Every room takes chat, keeps it in the
+2. **Chat is always on, with 30 days of history.** **(new, fixed in 1.6.0)** Every room takes chat, keeps it in the
    database and replays it to whoever joins. For a quiz that is a channel from any phone to the
    projector, kept for a month and shown to the next game with the same PIN. There is no switch;
    `Rooms:AllowChat` was added (off here) and `Database:ChatHistoryLength` set to 0. Suggest the
@@ -160,6 +164,49 @@ does not need.
    is in `Game/`. A tip in `ek new`'s help ("name the product, not the domain object") would save it.
 5. **Dependabot opens failing PRs on day one.** **(repeat, all four)** Turned off before the first
    push again.
+
+## Updating to Ekin 1.6.0
+
+Done on 2026-12-30 with `ek update` and [docs/upgrading.md](https://github.com/erkmangelis/dotnet-template/blob/main/docs/upgrading.md),
+from a clean tree, in about an hour including the review. `ek update` reported 4 files updated, 5
+merged, 1 added (`RoomGateTests`), 10 with conflict markers, and 2 that the app had deleted
+(`/presence`) and the template had changed. The high conflict count is a good sign more than a bad
+one: 1.6.0 fixed the same lines the app had worked around (the room gate, the chat switch, the error
+codes, CI's `.env`), so nearly every conflict was "both sides did this", and the template's side won.
+
+**What was hard:**
+
+1. **A clean merge that does not compile.** The app had its own `IRoomGate` (`CanJoin(string)`)
+   at the end of `Rooms/IRoomGame.cs`; 1.6.0 adds one with the same name (`CanOpen(string)`) a few
+   lines further down. The line merge saw no overlap, so the file came out with two interfaces of
+   the same name and no markers. The build catches it at once, but `ek update` called the file
+   "merged with your changes". Anyone who solved a gap the way the template later did will meet
+   this.
+2. **The same name, a different rule.** The app's gate was asked before every `join`; the
+   template's is asked only when a room is opened, and a running room lets anyone in unless its
+   game's `CanJoin` says no. So after the swap, a room still running for an expired game (or one
+   from a deleted demo visit) would have let new people in. Nothing in the upgrade notes could know
+   about the app's own gate, but the difference is easy to miss: `QuizGame.CanJoin` now asks the
+   directory, with a test (`A_running_game_that_ended_takes_nobody_new`).
+3. **A new limit arrives switched on.** `Rooms:MaxOpenedPerAddress` comes in at 10 through
+   `appsettings.json`. The upgrade notes say so. For the quiz it only gets in the way: rooms open
+   only for started games (capped per library and per server already), and a school behind one
+   address could not run an eleventh game. Set to 0 here, with the reason in [rooms.md](rooms.md).
+
+**What went well:** the template's tests for the new gate (`RoomGateTests`) ran unchanged against
+the app's test server; the `dotnet-ef` tool manifest the app had added was identical to 1.6.0's and
+merged silently; Dependabot's new `dotnet-ef` rule merged without a conflict; the version-by-version
+table in the upgrade notes listed every change that needed a look.
+
+**Workarounds removed:** the app's own `IRoomGate` and `AnyRoomGate` and the dispatcher's check
+(`GameDirectory` is now the template's `IRoomGate`, with `CanOpen`); the app's `Rooms:AllowChat`
+(the template's has the same name and meaning, and now also skips the chat replay, so
+`Database:ChatHistoryLength` is back to the default instead of 0); CI's own `POSTGRES_PASSWORD`
+line. **Kept**, because 1.6.0 does not cover them: refusal reasons (`TakeRefusal`), the HTTP side,
+serving the page, membership as one shared state. `/presence` stays removed: 1.6.0 lists counts
+only by default, but the quiz has no use for it.
+
+Tests: 101 green (the 96 from before, 4 from the template's `RoomGateTests`, 1 new).
 
 ## What a real quiz product still needs that this app does not do
 

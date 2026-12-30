@@ -7,7 +7,7 @@ namespace Quiz.Server.IntegrationTests.Platform;
 /// </summary>
 internal sealed class PlatformRooms(GameDirectory games) : IRoomGate, IRoomGameFactory
 {
-    public bool CanJoin(string room) => !IsPin(room) || games.CanJoin(room);
+    public bool CanOpen(string room) => !IsPin(room) || games.CanOpen(room);
 
     public IRoomGame Create(string room) => IsPin(room) ? games.Create(room) : new DotsGame();
 

@@ -57,7 +57,8 @@ internal static class ServerDefaults
         services.AddSingleton<SessionHost>();
         services.AddSingleton<MessageDispatcher>();
         services.AddSingleton<RoomRegistry>();
-        services.TryAddSingleton<IRoomGate, AnyRoomGate>();
+        // The quiz registers GameDirectory as the IRoomGate (LibraryEndpoints), so only a started game's PIN opens a room.
+        services.TryAddSingleton<IRoomGate, OpenRoomGate>();
         services.AddSingleton<DrainState>();
         services.AddHostedService<SessionReaper>();
         services.AddHostedService<GracefulShutdown>();

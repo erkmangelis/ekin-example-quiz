@@ -271,6 +271,11 @@ tests; CI's own web build step; the app's `.gitignore` lines for the web app. **
 `/v{n}` paths in the page fallback, roles in a room (the host key), and results keyed by a JSON
 property.
 
+One more, the app's own: CI's k6 run failed once with `not-host` errors. The script gave each host
+its game by `__VU`, but k6 numbers VUs across both scenarios in no fixed order, so now and then two
+hosts took the same game and one game had none. It was there since the first version and passed by
+luck; hosts now pick their game by `exec.scenario.iterationInTest`, and four runs in a row were clean.
+
 Tests: 116 green (103 after the update itself; 10 from `WebAppTests`, 3 for direct messages).
 
 ## What a real quiz product still needs that this app does not do

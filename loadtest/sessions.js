@@ -5,6 +5,7 @@
 // start again as someone new. It measures how long taking a place takes to show in the room's
 // state, and counts any reliable message that went missing and any error that is not part of play.
 import http from "k6/http";
+import exec from "k6/execution";
 import { WebSocket } from "k6/websockets";
 import { setInterval, setTimeout, clearInterval } from "k6/timers";
 import { Counter, Rate, Trend } from "k6/metrics";
@@ -78,7 +79,9 @@ function connect(onWelcome, onMessage) {
 }
 
 export function host(data) {
-  const game = data.games[(__VU - 1) % data.games.length];
+  // One host per game. Not by __VU: k6 hands out VU numbers across both scenarios in no fixed order,
+  // so two hosts could take the same game (the second takes over, the first is refused as not-host).
+  const game = data.games[exec.scenario.iterationInTest % data.games.length];
   const ws = connect(() => ws.send(JSON.stringify({ type: "join", room: game.pin })), (message) => {
     if (message.type !== "joined") return;
     const input = (d) => ws.send(JSON.stringify({ type: "input", room: game.pin, data: d }));

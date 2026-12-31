@@ -1,6 +1,6 @@
 # Quizroom: a live quiz, made with Ekin
 
-An example app made with [Ekin](https://getekin.dev)'s session template (`ek-session`, made with 1.5.0 and updated to 1.6.0). A host
+An example app made with [Ekin](https://getekin.dev)'s session template (`ek-session`, made with 1.5.0 and updated to 1.6.0 and 1.8.0). A host
 writes quizzes and puts a game on a projector; players join from their phones with a 6-digit PIN
 and answer against the clock; scores, a leaderboard after each question and a podium at the end.
 It is the fifth of Ekin's lab-test apps and the first made with `ek-session`; what fit and what did
@@ -9,6 +9,9 @@ not is in [docs/findings.md](docs/findings.md), and what it had to do in [docs/n
 ```bash
 ek new Quiz -t session --transport websocket --codec json --auth none --db postgres --presence none --aspire false --agents claude
 ```
+
+Made today, it would add `--web true` (1.8.0's web app option, which the app took on by hand when
+it was updated) and `--example none`.
 
 | The lobby on the projector | A question | A player's phone |
 | --- | --- | --- |

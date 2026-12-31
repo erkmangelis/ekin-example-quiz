@@ -80,7 +80,7 @@ public sealed class ServerFactory : WebApplicationFactory<Program>, IAsyncLifeti
         builder.UseSetting("Rooms:MaxOpenedPerAddress", "0");
         builder.UseSetting("ConnectionStrings:Database", _database.GetConnectionString());
         // The template's session tests chat in their rooms and watch members come and go; the quiz
-        // turns both off (GameTests checks that a phone hears of neither).
+        // turns both off (GameTests turns them off where the quiz's own behaviour is the subject).
         builder.UseSetting("Rooms:AllowChat", "true");
         builder.UseSetting("Rooms:AnnounceMembers", "true");
         builder.UseSetting("Database:ChatHistoryLength", "50");

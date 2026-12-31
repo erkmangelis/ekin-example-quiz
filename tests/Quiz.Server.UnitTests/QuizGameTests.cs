@@ -70,6 +70,54 @@ public sealed class QuizGameTests
         Assert.False(open.TryGetProperty("counts", out _));
         Assert.Equal(1, open.GetProperty("answered").GetInt32());
         Assert.DoesNotContain("lastCorrect", open.GetRawText(), StringComparison.Ordinal);
+        Assert.DoesNotContain(_ana.Id, open.GetRawText(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Each_phone_alone_hears_which_player_it_is_and_what_it_chose()
+    {
+        var game = NewGame(out _);
+        Host(game);
+        Play(game, _ana, "Ana", "ana-rejoin-key-0001");
+        var joined = Assert.Single(game.TakeDirectMessages());
+        Assert.Equal(_ana.Id, joined.MemberId);
+        Assert.Equal("you", joined.Data.GetProperty("kind").GetString());
+        Assert.Equal(game.Players.Single().Id, joined.Data.GetProperty("player").GetString());
+        Play(game, _bo, "Bo", "bo-rejoin-key-00001");
+        Assert.Equal(_bo.Id, Assert.Single(game.TakeDirectMessages()).MemberId);
+
+        Send(game, _host, new { action = "start" });
+        Tick(game, 3);
+        Assert.True(Send(game, _ana, new { action = "answer", question = 0, choice = 0 }));
+
+        var answered = Assert.Single(game.TakeDirectMessages());
+        Assert.Equal(_ana.Id, answered.MemberId);
+        Assert.Equal(0, answered.Data.GetProperty("question").GetInt32());
+        Assert.Equal(0, answered.Data.GetProperty("choice").GetInt32());
+        Assert.Empty(game.TakeDirectMessages());
+    }
+
+    [Fact]
+    public void A_removed_player_is_told_and_a_phone_that_lost_its_place_learns_it()
+    {
+        var game = NewGame(out _);
+        Host(game);
+        Play(game, _ana, "Ana", "ana-rejoin-key-0001");
+        Play(game, _bo, "Bo", "bo-rejoin-key-00001");
+        game.TakeDirectMessages();
+
+        // Bo's key on another phone takes Bo's place; the first phone hears it plays nobody now.
+        var other = new RoomMember("s_bo2", "Bo");
+        Play(game, other, "Bo", "bo-rejoin-key-00001");
+        var moved = game.TakeDirectMessages();
+        Assert.Contains(moved, m => m.MemberId == _bo.Id && m.Data.GetProperty("kind").GetString() == "you" && !m.Data.TryGetProperty("player", out _));
+        Assert.Contains(moved, m => m.MemberId == other.Id && m.Data.TryGetProperty("player", out _));
+
+        var ana = game.Players.Single(p => p.Name == "Ana");
+        Send(game, _host, new { action = "kick", player = ana.Id });
+        var removed = Assert.Single(game.TakeDirectMessages());
+        Assert.Equal(_ana.Id, removed.MemberId);
+        Assert.Equal("removed", removed.Data.GetProperty("kind").GetString());
     }
 
     [Fact]

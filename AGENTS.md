@@ -5,7 +5,7 @@ Guidance for AI coding agents working in this repository. Humans: see README.md.
 ## Project
 
 Quiz is a real-time session server on .NET 10, generated from the `ek-session` template (Ekin
-1.5.0, updated to 1.6.0 with `ek update`) with `--db postgres`, `--auth none`, WebSocket and JSON. Clients hold a WebSocket open to
+1.5.0, updated to 1.6.0 and 1.8.0 with `ek update`) with `--db postgres`, `--auth none`, `--web`, WebSocket and JSON. Clients hold a WebSocket open to
 `/ws`, start a session with a `hello`, join rooms and send inputs. Each room runs a loop that ticks
 a fixed number of times a second and sends the room's state to its members. The protocol is in
 `docs/protocol.md`.

@@ -76,7 +76,7 @@ function About({ onClose }: { onClose: () => void }) {
       <div className="stack ekin-about" style={{ '--gap': '22px' } as React.CSSProperties}>
         <p>
           A live quiz: the host writes questions and puts the game on a screen, players join from their phones with a PIN and answer
-          against the clock. It was generated with <strong>Ekin 1.5.0</strong>'s session template, then the quiz room, the library API,
+          against the clock. It was generated with <strong>Ekin 1.5.0</strong>'s session template and updated to 1.8.0 with <code>ek update</code>, then the quiz room, the library API,
           the host's screen, the phone page and this demo were written on top.
         </p>
 

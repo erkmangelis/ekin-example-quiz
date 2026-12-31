@@ -1,4 +1,4 @@
-import type { QuizState } from './types';
+import type { QuizDirect, QuizState } from './types';
 
 // A client for the ek-session protocol (docs/protocol.md), cut down to one room: hello with a
 // resume token, join the game's room, send inputs, reconnect with back-off after a drop.
@@ -19,6 +19,8 @@ interface Options {
   /** Called after every (re)join that did not resume: claim your place again here. */
   onJoined: (socket: QuizSocket) => void;
   onState: (state: QuizState) => void;
+  /** For this phone alone, from the game. */
+  onDirect?: (message: QuizDirect) => void;
   onError: (error: ServerError) => void;
   onStatus?: (status: Status) => void;
 }
@@ -26,7 +28,6 @@ interface Options {
 const STOP_CODES = new Set([1000, 1008, 4001]);
 
 export class QuizSocket {
-  sessionId: string | null = null;
   private ws: WebSocket | null = null;
   private lastSeq = 0;
   private token: string | null;
@@ -82,7 +83,6 @@ export class QuizSocket {
     switch (message.type) {
       case 'welcome': {
         this.attempt = 0;
-        this.sessionId = message.sessionId;
         this.token = message.token;
         if (this.options.storageKey) sessionStorage.setItem(this.options.storageKey, message.token);
         if (!message.resumed) this.lastSeq = 0;
@@ -98,6 +98,9 @@ export class QuizSocket {
         break;
       case 'state':
         this.options.onState(message.data);
+        break;
+      case 'direct':
+        this.options.onDirect?.(message.data);
         break;
       case 'error':
         this.options.onError({ code: message.code, message: message.message, replyTo: message.replyTo });

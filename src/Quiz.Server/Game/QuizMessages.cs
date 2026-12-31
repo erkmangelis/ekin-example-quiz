@@ -91,10 +91,25 @@ internal sealed record QuizState(
 internal sealed record QuestionView(string Text, string[]? Choices, int Seconds);
 
 /// <summary>
-/// A player in the state. <c>Member</c> is the session id of the connection that plays it now (null
-/// while away), so a client finds itself by the <c>sessionId</c> from its welcome.
+/// A player in the state. <c>Online</c> says whether a connection plays it now. A phone learns which
+/// player is its own from a <see cref="QuizDirect"/>, never from the state.
 /// </summary>
-internal sealed record PlayerView(string Id, string Name, int Score, int Rank, string? Member, bool Answered, int? LastPoints, bool? LastCorrect);
+internal sealed record PlayerView(string Id, string Name, int Score, int Rank, bool Online, bool Answered, int? LastPoints, bool? LastCorrect);
+
+/// <summary>
+/// What a quiz sends one member alone, as the <c>data</c> of a <c>direct</c> message. <c>kind</c> says
+/// which: <c>you</c> after taking a place, coming back to it or answering (<c>player</c> is null when
+/// this member plays no place any more, <c>choice</c> is its answer to question <c>question</c> while
+/// that is open), and <c>removed</c> when the host took the member out of the game.
+/// </summary>
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
+[JsonDerivedType(typeof(YouAre), "you")]
+[JsonDerivedType(typeof(Removed), "removed")]
+internal abstract record QuizDirect;
+
+internal sealed record YouAre(string? Player, int? Question, int? Choice) : QuizDirect;
+
+internal sealed record Removed : QuizDirect;
 
 /// <summary>What is kept when a game ends, in the template's round_results table.</summary>
 internal sealed record GameResult(string GameId, string LibraryId, string QuizId, string Title, string Pin, int Questions, ResultPlayer[] Players);
@@ -109,6 +124,7 @@ internal sealed record ResultPlayer(string Name, int Score, int Correct, int Ran
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 [JsonSerializable(typeof(QuizInput))]
 [JsonSerializable(typeof(QuizState))]
+[JsonSerializable(typeof(QuizDirect))]
 [JsonSerializable(typeof(GameResult))]
 [JsonSerializable(typeof(QuestionContent[]))]
 internal sealed partial class QuizJson : JsonSerializerContext;

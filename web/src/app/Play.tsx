@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { isDemo } from '../lib/api';
 import { navigate } from '../lib/router';
 import { rejoinKey, type QuizSocket, type ServerError } from '../lib/session';
-import type { PlayerView, QuizState } from '../lib/types';
+import type { PlayerView, QuizDirect, QuizState } from '../lib/types';
 import { useGame, useRemaining } from '../lib/useGame';
 import { Check, Close, Wifi } from '../ui/Icons';
 import { Shape } from '../ui/Shapes';
@@ -37,6 +37,7 @@ function Game({ pin, savedName, onName, onLeave }: { pin: string; savedName: str
   const [problem, setProblem] = useState<string | null>(null);
   const [fatal, setFatal] = useState<string | null>(null);
   const [answer, setAnswer] = useState<{ index: number; choice: number } | null>(null);
+  const [playerId, setPlayerId] = useState<string | null>(null);
 
   const onJoined = useCallback((socket: QuizSocket) => {
     // Coming back (a reload, a new session): the rejoin key finds the same place, whatever the name.
@@ -63,8 +64,18 @@ function Game({ pin, savedName, onName, onLeave }: { pin: string; savedName: str
         setProblem(error.message);
     }
   }, []);
-  const { state, status, socket } = useGame(pin, 'Player', `quiz.session.play.${pin}`, onJoined, onError);
-  const me = state?.players.find((p) => socket?.sessionId && p.member === socket.sessionId) ?? null;
+  // The game tells this phone alone which place is its own, and what it chose if it came back mid-question.
+  const onDirect = useCallback((message: QuizDirect) => {
+    if (message.kind === 'removed') {
+      setFatal('The host removed you from this game.');
+      return;
+    }
+    setPlayerId(message.player ?? null);
+    if (!message.player) setClaimed(false);
+    if (message.question !== undefined && message.choice !== undefined) setAnswer({ index: message.question, choice: message.choice });
+  }, []);
+  const { state, status, socket } = useGame(pin, 'Player', `quiz.session.play.${pin}`, onJoined, onError, onDirect);
+  const me = state?.players.find((p) => p.id === playerId) ?? null;
 
   useEffect(() => {
     if (state && state.phase !== 'question') setAnswer(null);

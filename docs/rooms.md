@@ -3,8 +3,8 @@
 A room is a group of sessions that see the same thing: players in a match, people on a whiteboard,
 a quiz round, a floor of a virtual office. Each room runs on its own, and what happens in it is an
 `IRoomGame`. Here every room is a quiz game named by its PIN (`Game/QuizGame.cs`, described in
-[quiz.md](quiz.md)). The template's sample game, dots, now lives only in the integration tests
-(`tests/Quiz.Server.IntegrationTests/Platform/`), where the template's own session tests use it.
+[quiz.md](quiz.md)). The template's own session tests play its `EchoGame`
+(`tests/Quiz.Server.IntegrationTests/`), routed there by `Platform/PlatformRooms.cs`.
 
 ## How a room runs
 

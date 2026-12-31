@@ -3,7 +3,7 @@
 A room game is what happens inside a room: a match, a shared whiteboard, a quiz round, a virtual
 office floor. The room runs the loop, keeps the members and sends the messages; the game only holds
 the state and its rules. `src/Quiz.Server/Game/QuizGame.cs` is the game of this server; the
-template's dots sample is in `tests/Quiz.Server.IntegrationTests/Platform/DotsGame.cs`.
+template's tests play `tests/Quiz.Server.IntegrationTests/EchoGame.cs`.
 
 1. **Name the state and the input.** Write records for the input a member sends (the `data` of an
    `input` message) and the state everyone receives, in a folder `Rooms/<Game>/`. Add both to a

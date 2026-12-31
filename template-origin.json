@@ -10,7 +10,7 @@
     "auth": "none",
     "db": "postgres",
     "presence": "none",
-    "example": "dots",
+    "example": "none",
     "web": true,
     "aspire": false,
     "agents": "claude"

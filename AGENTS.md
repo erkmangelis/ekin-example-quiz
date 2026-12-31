@@ -61,7 +61,9 @@ task instead of improvising:
   let a client open a room by name. Games are started only through `POST /v1/games`. A game refuses
   a member in `IRoomGame.CanJoin`. Keep `Rooms:ListNames` off: a PIN lets anyone in. See `docs/rooms.md`.
 - The state is the same bytes for everyone in the room. It must never hold the right answer or
-  anyone's choice while a question is open, nor any key. `QuizGameTests` checks this.
+  anyone's choice while a question is open, nor any key, nor a session id. `QuizGameTests` checks
+  this. What only one phone may see (which player it is, what it chose) goes out as a
+  `DirectMessage` from `IRoomGame.TakeDirectMessages`, never in the state.
 - A refused input says why: return false from `Input` and leave a `GameRefusal` with a code from
   `QuizErrors`; never a bare `bad-input` for something a player can fix.
 - HTTP endpoints live under `/v1` in `Library/`, return `TypedResults` and ProblemDetails, and

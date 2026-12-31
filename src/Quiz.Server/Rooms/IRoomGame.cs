@@ -5,6 +5,9 @@ namespace Quiz.Server.Rooms;
 /// <summary>Someone in a room, as the game sees them.</summary>
 internal sealed record RoomMember(string Id, string Name);
 
+/// <summary>A message for one member only (their own score, a private hint, why an answer was wrong), sent as <c>direct</c>.</summary>
+internal sealed record DirectMessage(string MemberId, JsonElement Data);
+
 /// <summary>
 /// The rules of one room. A room calls these from its own loop, one at a time, so a game keeps
 /// plain fields and needs no locks. Never block or await in them: the whole room waits.
@@ -33,8 +36,16 @@ internal interface IRoomGame
     JsonElement? Snapshot();
 
     /// <summary>
+    /// Messages for one member each, collected since the last call: the room asks after every join,
+    /// leave, input and tick, and sends each as a reliable <c>direct</c> message to that member alone.
+    /// Room state is the same bytes for everyone; put what only one member may see here instead.
+    /// A message for someone who already left is dropped. None by default.
+    /// </summary>
+    IReadOnlyList<DirectMessage> TakeDirectMessages() => [];
+
+    /// <summary>
     /// Called after each tick: when a round has just ended, its result (scores, winner, anything
-    /// worth keeping) to store in the round_results table, else null. The dots sample has no rounds.
+    /// worth keeping) to store in the round_results table, else null. A game without rounds keeps the default.
     /// </summary>
     JsonElement? TakeResult() => null;
 
@@ -50,7 +61,7 @@ internal sealed record GameRefusal(string Code, string Message);
 
 /// <summary>
 /// Decides whether a client may open a room that is not running yet. The default lets any valid name
-/// through, which suits the dots sample. A server whose rooms are made on purpose (a game started by a
+/// through, which suits a sample or an open lobby. A server whose rooms are made on purpose (a game started by a
 /// host, a meeting by its invite code) answers false for names it did not make, so nobody can fill the
 /// server with rooms of their own: register your own with <c>services.AddSingleton&lt;IRoomGate, YourGate&gt;()</c>.
 /// A room already running is joined without asking the gate; its game decides with

@@ -79,8 +79,10 @@ public sealed class ServerFactory : WebApplicationFactory<Program>, IAsyncLifeti
         // open many rooms at once; RoomGateTests turns the limit back on where it is the subject.
         builder.UseSetting("Rooms:MaxOpenedPerAddress", "0");
         builder.UseSetting("ConnectionStrings:Database", _database.GetConnectionString());
-        // The template's session tests chat in their rooms; the quiz turns chat off.
+        // The template's session tests chat in their rooms and watch members come and go; the quiz
+        // turns both off (GameTests checks that a phone hears of neither).
         builder.UseSetting("Rooms:AllowChat", "true");
+        builder.UseSetting("Rooms:AnnounceMembers", "true");
         builder.UseSetting("Database:ChatHistoryLength", "50");
         // Quiz games skip the "get ready" pause, so tests do not wait.
         builder.UseSetting("Quiz:CountdownSeconds", "0");

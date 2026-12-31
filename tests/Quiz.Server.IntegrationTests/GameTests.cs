@@ -124,13 +124,15 @@ public sealed class GameTests(ServerFactory factory)
         // A normal close ends the session at once: no resume token helps now, only the rejoin key.
         await ana.Socket.CloseAsync(WebSocketCloseStatus.NormalClosure, "bye", TestContext.Current.CancellationToken);
         await ana.DisposeAsync();
-        await StateAsync(host, "reveal", state => !state.GetProperty("players")[0].TryGetProperty("member", out _));
+        await StateAsync(host, "reveal", state => !state.GetProperty("players")[0].GetProperty("online").GetBoolean());
 
         await using var again = await JoinAsync(pin, "Phone");
-        var welcomeId = again.SessionId;
         await again.SendAsync(Input(pin, new { action = "play", name = "Whatever", rejoin = "ana-rejoin-key-0001" }));
-        var state = await StateAsync(again, "reveal", s => s.GetProperty("players")[0].TryGetProperty("member", out var m) && m.GetString() == welcomeId);
+        var you = await again.ReceiveAsync("direct");
+        var state = await StateAsync(again, "reveal", s => s.GetProperty("players")[0].GetProperty("online").GetBoolean());
         var player = state.GetProperty("players")[0];
+        Assert.Equal(player.GetProperty("id").GetString(), you.GetProperty("data").GetProperty("player").GetString());
+        Assert.DoesNotContain(again.SessionId!, state.GetRawText(), StringComparison.Ordinal);
         Assert.Equal("Ana", player.GetProperty("name").GetString());
         Assert.True(player.GetProperty("score").GetInt32() > 0);
     }
@@ -149,6 +151,35 @@ public sealed class GameTests(ServerFactory factory)
         await client.SendAsync(new { type = "chat", room = pin, text = "on the projector" });
 
         Assert.Equal("chat-off", (await client.ReceiveAsync("error")).GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task A_removed_phone_alone_is_told_and_nobody_hears_of_joins()
+    {
+        // As in appsettings.json: the state lists the players, so joins and leaves send nothing.
+        await using var app = factory.WithWebHostBuilder(builder => builder.UseSetting("Rooms:AnnounceMembers", "false"));
+        var library = await LibraryApi.CreateAsync(app);
+        var (pin, hostKey, _) = await library.StartGameAsync(await library.CreateQuizAsync());
+        await using var host = await ServerFactory.ConnectAsync(app, "Host");
+        await host.ReceiveAsync("welcome");
+        await host.SendAsync(new { type = "join", room = pin });
+        await host.ReceiveAsync("joined");
+        await host.SendAsync(Input(pin, new { action = "host", key = hostKey }));
+        await using var ana = await ServerFactory.ConnectAsync(app, "Ana");
+        await ana.ReceiveAsync("welcome");
+        await ana.SendAsync(new { type = "join", room = pin });
+        await ana.ReceiveAsync("joined");
+        await ana.SendAsync(Input(pin, new { action = "play", name = "Ana", rejoin = "ana-rejoin-key-0001" }));
+        var player = (await ana.ReceiveAsync("direct")).GetProperty("data").GetProperty("player").GetString();
+
+        await host.SendAsync(Input(pin, new { action = "kick", player }));
+
+        Assert.Equal("removed", (await ana.ReceiveAsync("direct")).GetProperty("data").GetProperty("kind").GetString());
+        await host.SendAsync(new { type = "ping", id = 9 });
+        while (await host.NextAsync() is { } message && message.GetProperty("type").GetString() != "pong")
+        {
+            Assert.DoesNotContain(message.GetProperty("type").GetString(), (string[])["member-joined", "member-left", "direct"]);
+        }
     }
 
     private static object Input(string pin, object data) => new { type = "input", room = pin, data };

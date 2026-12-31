@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { QuizSocket, type ServerError, type Status } from './session';
-import type { QuizState } from './types';
+import type { QuizDirect, QuizState } from './types';
 
 /** Connects to a game's room and keeps its latest state. */
-export function useGame(pin: string, name: string, storageKey: string, onJoined: (socket: QuizSocket) => void, onError: (error: ServerError) => void) {
+export function useGame(pin: string, name: string, storageKey: string, onJoined: (socket: QuizSocket) => void, onError: (error: ServerError) => void, onDirect?: (message: QuizDirect) => void) {
   const [state, setState] = useState<QuizState | null>(null);
   const [status, setStatus] = useState<Status>('connecting');
   const [socket, setSocket] = useState<QuizSocket | null>(null);
-  const handlers = useRef({ onJoined, onError });
-  handlers.current = { onJoined, onError };
+  const handlers = useRef({ onJoined, onError, onDirect });
+  handlers.current = { onJoined, onError, onDirect };
 
   useEffect(() => {
     const created = new QuizSocket({
@@ -18,6 +18,7 @@ export function useGame(pin: string, name: string, storageKey: string, onJoined:
       onJoined: (s) => handlers.current.onJoined(s),
       onError: (e) => handlers.current.onError(e),
       onState: setState,
+      onDirect: (m) => handlers.current.onDirect?.(m),
       onStatus: setStatus,
     });
     setSocket(created);

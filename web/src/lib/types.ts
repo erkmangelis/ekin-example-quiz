@@ -7,11 +7,17 @@ export interface PlayerView {
   name: string;
   score: number;
   rank: number;
-  member?: string;
+  /** Whether a phone plays this place now. */
+  online: boolean;
   answered: boolean;
   lastPoints?: number;
   lastCorrect?: boolean;
 }
+
+/** Sent to one phone alone (a `direct` message): which player it is, or that the host removed it. */
+export type QuizDirect =
+  | { kind: 'you'; player?: string; question?: number; choice?: number }
+  | { kind: 'removed' };
 
 export interface QuizState {
   phase: Phase;

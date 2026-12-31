@@ -24,7 +24,8 @@ lines, but every real `ek-session` app will write them again.
 
 Ekin 1.6.0 took up several of these findings; the app was then updated to it with `ek update`, the
 way a user would. What that was like is in [Updating to Ekin 1.6.0](#updating-to-ekin-160) below,
-and the findings it fixed are marked **(fixed in 1.6.0)**.
+and the findings it fixed are marked **(fixed in 1.6.0)**. The app was later updated to 1.8.0, which
+answered three more ([Updating to Ekin 1.8.0](#updating-to-ekin-180)), marked **(fixed in 1.8.0)**.
 
 ## The command and why
 
@@ -85,7 +86,7 @@ does not need.
    becomes `bad-input` with a fixed text. A player needs "that nickname is taken", "the game is
    locked", "too late". Added `IRoomGame.TakeRefusal()` (a code and a message, with a default of
    null) and the room uses it. Suggest it in the template; it is three lines in `Room.cs`.
-4. **Nothing can go to one member.** **(new)** A game returns one state for everyone. A quiz wants
+4. **Nothing can go to one member.** **(new, fixed in 1.8.0)** A game returns one state for everyone. A quiz wants
    each phone's own result and a private "you were removed". Here everything a phone needs is
    public anyway (scores are on the leaderboard), so each player's row carries the session id of
    the connection playing it and each phone finds itself. It works for a quiz; a card game or
@@ -104,7 +105,7 @@ does not need.
    session app has a setup side (lobbies, matchmaking, rooms to create). Suggest a small HTTP
    setup in `ek-session` (ProblemDetails, validation, rate limits, the same token check), or a
    documented recipe for running it beside `ek-api`.
-7. **The page is not served in production.** **(repeat, all four, in a new form)** Static files are
+7. **The page is not served in production.** **(repeat, all four, in a new form; fixed in 1.8.0 by `--web`)** Static files are
    only on in Development, the Dockerfile deletes `wwwroot`, and the page CSP has no `img-src`. The
    test page is meant for development only, which is fair, but a browser game or a quiz is a page.
    Static files, the SPA fallback, the Node stage in the Dockerfile and `img-src 'self'` were added,
@@ -137,7 +138,7 @@ does not need.
    dots game moved to `tests/.../Platform/`, and the test server sends all-digit room names to the
    quiz and every other name to dots. About an hour, against a day for the notes example in the
    `ek-api` apps. The k6 script was written for dots too and was rewritten for games.
-4. **Every join and leave goes to everyone.** **(new)** `member-joined` and `member-left` are
+4. **Every join and leave goes to everyone.** **(new, fixed in 1.8.0: `Rooms:AnnounceMembers`)** `member-joined` and `member-left` are
    reliable messages to every member. A full lobby of 200 sends about 20,000 of them and fills
    everyone's replay buffer (256) with noise. Nothing broke in the load test, but a quiz does not
    need them (the state lists the players). Suggest an option to leave membership messages out.
@@ -207,6 +208,75 @@ serving the page, membership as one shared state. `/presence` stays removed: 1.6
 only by default, but the quiz has no use for it.
 
 Tests: 101 green (the 96 from before, 4 from the template's `RoomGateTests`, 1 new).
+
+## Updating to Ekin 1.8.0
+
+Done on 2026-12-31 with `ek update --to 1.8.0` from a clean tree, then two things 1.8.0 offers that
+`ek update` does not do by itself: the web app option and taking the sample out. About two hours in
+all, most of it on `--web`.
+
+**`ek update` itself went well.** 1 file added (`DirectMessageTests`), 3 updated, 2 merged, 9 with
+conflict markers, 2 the app had deleted. Every conflict was a doc, the k6 script, a doc comment in
+`IRoomGame.cs` or `appsettings.json`, and the app's side was right in each; the code changes
+(`TakeDirectMessages`, `Rooms:AnnounceMembers`, the `direct` message) all merged without a marker
+and built at once. Only one thing broke: with `Rooms:AnnounceMembers` set to false for the quiz,
+three of the template's session tests failed, because they wait for `member-joined`. The test
+server now turns it back on for them, as it already did for chat.
+
+**What was hard:**
+
+1. **`--web` cannot be switched on after `ek new`.** **(still holds)** `ek update` takes no option
+   changes. Worse, `ek update --to 1.8.0 --web true` runs without a word and ignores the flag, and
+   writing `"web": true` into `template-origin.json` before updating fails, because 1.6.0 (the base
+   it regenerates) has no such option. What worked, by hand: generate two fresh 1.8.0 projects with
+   the same options, `--web false` and `--web true`, and `git merge-file` the difference into each
+   changed file (12 files, 11 with conflicts), then set `"web": true` in `template-origin.json` so
+   later updates use it as the base. A `ek update --set web=true` (or `ek add web`) that does exactly
+   this three-way merge would turn an hour into a minute; `ek remove-example` already does the same
+   thing in the other direction.
+2. **Clean merges that repeat what the app already had.** The app had made its own web app in
+   1.5.0, so merging `--web` in added a second `node_modules`/`wwwroot` block to `.gitignore` and a
+   second web build to CI, with no markers. As in the 1.6.0 update, a clean merge is not proof of a
+   right one.
+3. **The template's fallback serves the page for an old asset.** Ekin's `WebApp` keeps `/assets`
+   out of its list of server paths, so a request for a hashed file from an earlier build (a browser
+   with an old `index.html` open during a deploy) gets `index.html` back as `200 text/html`, which
+   the browser then refuses to run as a script. The app's own fallback answered 404 there, and still
+   does. Small, but worth a line in Ekin.
+4. **The 1.6.0 update had left compiled files in `web/src`.** Not Ekin's fault: during that update
+   `tsc` was run without `--noEmit` and its `.js` output was committed next to every `.tsx`. Vite
+   resolves `.js` before `.tsx`, so the app was being built from those copies. Found while comparing
+   with Ekin's web starter; removed, and `tsconfig.json` now says `noEmit`. Ekin's starter has no
+   such guard either, though it is plain TypeScript where the risk is the same.
+
+**What went well:** the template's web pieces were better than the app's own in every place they
+overlapped, and were taken as they were: the fuller page CSP (`base-uri`, `object-src`, `form-action`),
+`HEAD` and `no-cache` on the page, a pinned Node 24 stage in the Dockerfile, a CI `web` job with
+`npm audit`, and Dependabot for npm (set to no version PRs, like the rest here). `ek remove-example`
+also worked on this app, which had taken dots out by hand long before: it switched the template's
+session tests from dots to its `EchoGame`, so the app's copy of dots in `tests/Platform/` could go,
+and set `"example": "none"` so later updates stop bringing the sample's changes. Its conflicts (8)
+were all docs and the test server, the app's side again.
+
+**Direct messages.** `IRoomGame.TakeDirectMessages` is what Missing 4 asked for, and the quiz now
+uses it: a phone learns which player is its own, and on coming back mid-question what it answered,
+from a `direct` message, so the state no longer carries anyone's session id; a phone the host
+removed is told at once (before, it sat on "Joining…"), and a phone whose rejoin key was taken over
+by another connection learns it plays nobody. Played through in a browser, reload and removal
+included. It took about 40 lines in the game and 20 in the web app.
+
+**Workarounds removed:** players' session ids in the state; the app's copy of the dots game in the
+tests; CI's own web build step; the app's `.gitignore` lines for the web app. **Kept**, because
+1.8.0 does not cover them: refusal reasons (`TakeRefusal`), the HTTP side and its rate limits, the
+`/v{n}` paths in the page fallback, roles in a room (the host key), and results keyed by a JSON
+property.
+
+One more, the app's own: CI's k6 run failed once with `not-host` errors. The script gave each host
+its game by `__VU`, but k6 numbers VUs across both scenarios in no fixed order, so now and then two
+hosts took the same game and one game had none. It was there since the first version and passed by
+luck; hosts now pick their game by `exec.scenario.iterationInTest`, and four runs in a row were clean.
+
+Tests: 116 green (103 after the update itself; 10 from `WebAppTests`, 3 for direct messages).
 
 ## What a real quiz product still needs that this app does not do
 

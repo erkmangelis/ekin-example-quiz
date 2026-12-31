@@ -100,7 +100,7 @@ function Screen({ state, pin, joinUrl, send }: { state: QuizState; pin: string; 
             <span className="grow" />
             {revealed ? null : (
               <>
-                <span className="pill"><Users /> {state.answered} of {state.players.filter((p) => p.member).length} answered</span>
+                <span className="pill"><Users /> {state.answered} of {state.players.filter((p) => p.online).length} answered</span>
                 <div className="timer" style={{ '--left': (remaining ?? 0) / q.seconds } as React.CSSProperties} aria-label={`${remaining} seconds left`}><span>{remaining}</span></div>
               </>
             )}

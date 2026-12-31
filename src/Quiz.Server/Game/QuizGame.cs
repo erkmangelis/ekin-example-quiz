@@ -23,6 +23,7 @@ internal sealed class QuizGame(GameSetup setup, QuizOptions options, Func<bool>?
     private readonly Dictionary<string, Player> _byRejoin = new(StringComparer.Ordinal);
     private readonly HashSet<string> _bannedRejoins = new(StringComparer.Ordinal);
     private readonly HashSet<string> _bannedMembers = new(StringComparer.Ordinal);
+    private readonly List<DirectMessage> _outbox = [];
     private TimeSpan _now;
     private TimeSpan _phaseEnds;
     private TimeSpan _openedAt;
@@ -153,7 +154,7 @@ internal sealed class QuizGame(GameSetup setup, QuizOptions options, Func<bool>?
                 player.Name,
                 player.Score,
                 player.Rank,
-                player.Member,
+                player.Member is not null,
                 player.Answered,
                 revealed || _phase == QuizPhase.Finished ? player.LastPoints : null,
                 revealed || _phase == QuizPhase.Finished ? player.LastCorrect : null))]);
@@ -165,6 +166,18 @@ internal sealed class QuizGame(GameSetup setup, QuizOptions options, Func<bool>?
         var result = _result;
         _result = null;
         return result;
+    }
+
+    public IReadOnlyList<DirectMessage> TakeDirectMessages()
+    {
+        if (_outbox.Count == 0)
+        {
+            return [];
+        }
+
+        var taken = _outbox.ToArray();
+        _outbox.Clear();
+        return taken;
     }
 
     public GameRefusal? TakeRefusal()
@@ -268,13 +281,15 @@ internal sealed class QuizGame(GameSetup setup, QuizOptions options, Func<bool>?
 
     private void Attach(Player player, RoomMember member)
     {
-        if (player.Member is { } old)
+        if (player.Member is { } old && old != member.Id)
         {
+            // The same rejoin key on another connection (a new tab, a new phone) takes the place over.
             _byMember.Remove(old);
+            Tell(old, new YouAre(null, null, null));
         }
 
         // One member plays one player: a member who switches keys leaves the other place.
-        if (_byMember.Remove(member.Id, out var previous))
+        if (_byMember.Remove(member.Id, out var previous) && previous != player)
         {
             previous.Member = null;
         }
@@ -282,7 +297,21 @@ internal sealed class QuizGame(GameSetup setup, QuizOptions options, Func<bool>?
         player.Member = member.Id;
         _byMember[member.Id] = player;
         _changed = true;
+        TellYou(player);
     }
+
+    /// <summary>Tells a player's connection which place is its own and, while a question is open, what it chose.</summary>
+    private void TellYou(Player player)
+    {
+        if (player.Member is { } member)
+        {
+            var open = _phase == QuizPhase.Question && player.Choice is not null;
+            Tell(member, new YouAre(player.Id, open ? _index : null, open ? player.Choice : null));
+        }
+    }
+
+    private void Tell(string member, QuizDirect message) =>
+        _outbox.Add(new DirectMessage(member, JsonSerializer.SerializeToElement(message, QuizJson.Default.QuizDirect)));
 
     private bool TakeAnswer(RoomMember member, Answer answer)
     {
@@ -311,6 +340,7 @@ internal sealed class QuizGame(GameSetup setup, QuizOptions options, Func<bool>?
         player.Choice = answer.Choice;
         player.AnsweredAfter = _now - _openedAt;
         _answeredChanged = true;
+        TellYou(player);
         CloseIfEveryoneAnswered();
         return true;
     }
@@ -373,6 +403,7 @@ internal sealed class QuizGame(GameSetup setup, QuizOptions options, Func<bool>?
         {
             _byMember.Remove(member);
             _bannedMembers.Add(member);
+            Tell(member, new Removed());
         }
 
         Rank();

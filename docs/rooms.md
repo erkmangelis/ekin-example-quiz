@@ -3,8 +3,8 @@
 A room is a group of sessions that see the same thing: players in a match, people on a whiteboard,
 a quiz round, a floor of a virtual office. Each room runs on its own, and what happens in it is an
 `IRoomGame`. Here every room is a quiz game named by its PIN (`Game/QuizGame.cs`, described in
-[quiz.md](quiz.md)). The template's sample game, dots, now lives only in the integration tests
-(`tests/Quiz.Server.IntegrationTests/Platform/`), where the template's own session tests use it.
+[quiz.md](quiz.md)). The template's own session tests play its `EchoGame`
+(`tests/Quiz.Server.IntegrationTests/`), routed there by `Platform/PlatformRooms.cs`.
 
 ## How a room runs
 
@@ -25,8 +25,8 @@ Rooms are made on the first join and closed after `Rooms:IdleSeconds` (60) with 
 
 ## Who may open and join a room
 
-Out of the box any client may open a room by joining a name nobody uses yet, which is what the dots
-sample wants. Most real servers do not: a quiz game, a meeting or a match is made on purpose, and
+Out of the box any client may open a room by joining a name nobody uses yet, which suits a sample
+or an open lobby. Most real servers do not: a quiz game, a meeting or a match is made on purpose, and
 its name (a PIN, an invite code) is how people get in. Left open, a stranger can try to fill
 `Rooms:MaxRooms` with rooms of their own so that every real room after that answers `server-full`.
 `Rooms:MaxOpenedPerAddress` (10 by default) limits that: rooms opened from one address and still
@@ -53,7 +53,7 @@ shown on a projector): `chat` is then refused with `chat-off`, and no history is
 
 ## Writing a game
 
-`IRoomGame` has five methods, and a sixth with a default, all called from the room's loop:
+`IRoomGame` has five methods, and two more with defaults, all called from the room's loop:
 
 | method | does |
 | --- | --- |
@@ -63,9 +63,15 @@ shown on a projector): `chat` is then refused with `chat-off`, and no history is
 | `Input(member, data)` | Checks and stores a member's input; false refuses it (`bad-input`). |
 | `Tick(elapsed)` | Advances the state; returns state to send, or null when nothing changed. |
 | `Snapshot()` | The whole state, sent in `joined`. |
+| `TakeDirectMessages()` | Messages for one member each, sent as `direct` after every join, leave, input and tick. None by default. |
 
 Keep a game free of I/O, awaits, locks and the clock, as `QuizGame` is: it gets the elapsed time as
-an argument, so a unit test can play a whole match in a few lines. The step by step recipe is
+an argument, so a unit test can play a whole match in a few lines.
+
+The state is the same bytes for everyone in the room, so it must never hold what only one member may
+see. Queue those as `DirectMessage(member.Id, data)` and hand them over in `TakeDirectMessages`; the
+room sends each to its member alone, and drops it when the member has left. The quiz tells each
+phone which player it is and what it chose this way (see [quiz.md](quiz.md)). The step by step recipe is
 `.ai/workflows/add-room-game.md`.
 
 Some shapes this core fits:
@@ -99,4 +105,5 @@ Every number a client can grow has a limit in `appsettings.json`:
 | `Rooms:MaxOpenedPerAddress` | 0 (template: 10) | not needed here: only a started game's PIN opens a room, and `Quiz:OpenGamesPerLibrary` and `Quiz:MaxOpenGames` cap those; 10 would stop a school behind one address from running more games |
 | `Rooms:AllowChat` | false (template: true) | players writing on the host's projector |
 | `Rooms:ListNames` | false | room names (PINs) on `/presence` for anyone to read |
+| `Rooms:AnnounceMembers` | false (template: true) | 200 phones in a lobby sending about 20,000 `member-joined` and `member-left` messages; the state lists the players |
 | `Server:MaxRoomsPerSession` | 4 | one session in every room |

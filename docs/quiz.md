@@ -49,7 +49,7 @@ second and only when something changed:
   "hostOnline": true, "locked": false, "answered": 7,
   "question": { "text": "What gas do plants take in?", "choices": ["Oxygen", "Carbon dioxide"], "seconds": 15 },
   "correct": 1, "counts": [3, 4],
-  "players": [ { "id": "p2", "name": "Ana", "score": 925, "rank": 1, "member": "s_ckU0LX1F", "answered": true, "lastPoints": 925, "lastCorrect": true } ]
+  "players": [ { "id": "p2", "name": "Ana", "score": 925, "rank": 1, "online": true, "answered": true, "lastPoints": 925, "lastCorrect": true } ]
 }
 ```
 
@@ -59,9 +59,24 @@ second and only when something changed:
 - `question.choices` is missing during the countdown. `correct`, `counts`, `lastPoints` and
   `lastCorrect` appear only once the question has closed: **no phone ever holds the right answer
   while it can still answer**, and nobody sees anyone else's choice.
-- `players` is in rank order. A phone finds itself by `member`, the `sessionId` from its welcome;
-  `member` is missing while that player is away.
+- `players` is in rank order. `online` is false while nobody plays that place. The state never
+  says which phone plays which place: each phone learns that alone (below).
 - `answered` counts the answers in; while a question is open it is sent at most twice a second.
+
+## For one phone alone
+
+What only one phone may know comes as a `direct` message (Ekin's `IRoomGame.TakeDirectMessages`),
+reliable, so a phone that resumes gets what it missed:
+
+| `direct.data` | when |
+| --- | --- |
+| `{"kind":"you","player":"p2"}` | After `play` took a place or gave one back. |
+| `{"kind":"you","player":"p2","question":0,"choice":2}` | After an answer, and on coming back while that question is open, so a reloaded phone shows the answer it gave. |
+| `{"kind":"you"}` | The same rejoin key took the place on another connection: this one plays nobody now. |
+| `{"kind":"removed"}` | The host removed this phone's player. |
+
+Membership messages are off (`Rooms:AnnounceMembers` false): the state already lists the players,
+and a lobby of 200 would otherwise send about 20,000 `member-joined` and `member-left` messages.
 
 ## Scoring and timing
 

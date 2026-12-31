@@ -9,8 +9,9 @@ Rules for the test projects. The root `AGENTS.md` still applies.
 - `tests/Quiz.Server.IntegrationTests`: the real server through `ServerFactory` (one running
   server per test run), HTTP (`LibraryApi`) and WebSocket clients (`TestClient`), as a real client
   would connect. Rooms with all-digit names are quiz games started through `POST /v1/games`; any
-  other name gets the template's dots game (`Platform/`), so the template's own session tests keep
-  running beside the quiz's. The test server turns chat on and the countdown off.
+  other name gets the template's `EchoGame` (`Platform/PlatformRooms.cs`), so the template's own
+  session tests keep running beside the quiz's. The test server turns chat and member
+  announcements on and the countdown off.
 - `tests/Quiz.Analyzers.Tests`: the project's own analyzers (EK0001 and on), each with code that
   must and must not trigger it. See `docs/analyzers.md`.
 

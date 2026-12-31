@@ -2,7 +2,7 @@
   "specVersion": 1,
   "template": "Ekin.Templates.Session",
   "package": "Ekin.Templates",
-  "version": "1.6.0",
+  "version": "1.8.0",
   "name": "Quiz",
   "options": {
     "transport": "websocket",
@@ -10,6 +10,8 @@
     "auth": "none",
     "db": "postgres",
     "presence": "none",
+    "example": "none",
+    "web": true,
     "aspire": false,
     "agents": "claude"
   }

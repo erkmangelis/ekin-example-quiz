@@ -5,7 +5,7 @@ Guidance for AI coding agents working in this repository. Humans: see README.md.
 ## Project
 
 Quiz is a real-time session server on .NET 10, generated from the `ek-session` template (Ekin
-1.5.0, updated to 1.6.0 with `ek update`) with `--db postgres`, `--auth none`, WebSocket and JSON. Clients hold a WebSocket open to
+1.5.0, updated to 1.6.0 and 1.8.0 with `ek update`) with `--db postgres`, `--auth none`, `--web`, WebSocket and JSON. Clients hold a WebSocket open to
 `/ws`, start a session with a `hello`, join rooms and send inputs. Each room runs a loop that ticks
 a fixed number of times a second and sends the room's state to its members. The protocol is in
 `docs/protocol.md`.
@@ -61,13 +61,20 @@ task instead of improvising:
   let a client open a room by name. Games are started only through `POST /v1/games`. A game refuses
   a member in `IRoomGame.CanJoin`. Keep `Rooms:ListNames` off: a PIN lets anyone in. See `docs/rooms.md`.
 - The state is the same bytes for everyone in the room. It must never hold the right answer or
-  anyone's choice while a question is open, nor any key. `QuizGameTests` checks this.
+  anyone's choice while a question is open, nor any key, nor a session id. `QuizGameTests` checks
+  this. What only one phone may see (which player it is, what it chose) goes out as a
+  `DirectMessage` from `IRoomGame.TakeDirectMessages`, never in the state.
 - A refused input says why: return false from `Input` and leave a `GameRefusal` with a code from
   `QuizErrors`; never a bare `bad-input` for something a player can fix.
 - HTTP endpoints live under `/v1` in `Library/`, return `TypedResults` and ProblemDetails, and
   validate request contracts (public records) with DataAnnotations or `IValidatableObject`.
   Everything that touches a library goes through the `X-Library-Key` filter; another library's
   quiz or result answers 404, like a missing one (`LibraryTests` proves it).
+- The web app lives in `web/` (React, Vite, TypeScript) and builds into the server's `wwwroot`
+  (ignored by git). Keep the server's own paths (`/v{n}`, `/ws`, `/health`, `/metrics`, `/assets`)
+  out of the page fallback (`WebApp`), and loosen the page's Content-Security-Policy one directive
+  at a time. Never commit what `tsc` emits next to the sources: Vite would pick the `.js` over the
+  `.tsx`. See `docs/web.md`.
 - Nothing on a connection's receive loop may wait on another client or room. Sends go into the
   connection's bounded queue with `TrySend`; a client whose queue is full is closed, never waited for.
 - Messages are records in `Protocol/` with a `type` discriminator in `ProtocolJson`. Only add

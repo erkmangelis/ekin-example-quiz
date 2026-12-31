@@ -70,6 +70,11 @@ task instead of improvising:
   validate request contracts (public records) with DataAnnotations or `IValidatableObject`.
   Everything that touches a library goes through the `X-Library-Key` filter; another library's
   quiz or result answers 404, like a missing one (`LibraryTests` proves it).
+- The web app lives in `web/` (React, Vite, TypeScript) and builds into the server's `wwwroot`
+  (ignored by git). Keep the server's own paths (`/v{n}`, `/ws`, `/health`, `/metrics`, `/assets`)
+  out of the page fallback (`WebApp`), and loosen the page's Content-Security-Policy one directive
+  at a time. Never commit what `tsc` emits next to the sources: Vite would pick the `.js` over the
+  `.tsx`. See `docs/web.md`.
 - Nothing on a connection's receive loop may wait on another client or room. Sends go into the
   connection's bounded queue with `TrySend`; a client whose queue is full is closed, never waited for.
 - Messages are records in `Protocol/` with a `type` discriminator in `ProtocolJson`. Only add

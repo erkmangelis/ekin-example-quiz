@@ -42,6 +42,7 @@ every environment. Health: `/health/live` and `/health/ready`.
 - [docs/protocol.md](docs/protocol.md): the session protocol underneath: handshake, resume, errors.
 - [docs/rooms.md](docs/rooms.md): how rooms run, and how the quiz fits in one.
 - [docs/clients.md](docs/clients.md): Godot and Unity clients of the session protocol.
+- [docs/web.md](docs/web.md): the web app in `web/` and how the server serves it.
 - [docs/deployment.md](docs/deployment.md): settings, TLS, restarts and draining.
 - [docs/load-testing.md](docs/load-testing.md): the k6 load test of whole games.
 - [docs/analyzers.md](docs/analyzers.md): the project's own code rules (EK0001 and on).

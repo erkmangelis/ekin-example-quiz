@@ -8,11 +8,11 @@ backups/
 .vs/
 .vscode/
 .idea/
+# The web app's packages and its build, which lands in the server's wwwroot (npm run build in web/).
+node_modules/
+src/Quiz.Server/wwwroot/
 # Local secrets for docker compose. Copy .env.example to .env and fill it in.
 .env
 
-# The web app builds into the server's wwwroot (npm run build in web/).
-src/Quiz.Server/wwwroot/
-
-# The web app's packages.
-web/node_modules/
+# What tsc writes when it is run without --noEmit (npm run build never does).
+web/tsconfig.tsbuildinfo

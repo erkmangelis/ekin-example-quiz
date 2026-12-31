@@ -11,7 +11,7 @@
     "db": "postgres",
     "presence": "none",
     "example": "dots",
-    "web": false,
+    "web": true,
     "aspire": false,
     "agents": "claude"
   }
